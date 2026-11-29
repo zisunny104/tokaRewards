@@ -10,5 +10,4 @@ public record PlanSettings(boolean enabled, boolean streak, boolean total, boole
   return new PlanSettings(o.enabled(),o.has("streak"),o.has("total"),o.has("last-day"),
    o.has("automatic"),o.has("pending"),Math.max(1,Math.min(10000,max)));
  }
- private static boolean on(Map<?,?> p,String key){return Boolean.TRUE.equals(p.get(key));}
 }
