@@ -1,0 +1,190 @@
+# tokaRewards English language file (en-US). Keys, arguments and colours match zh-TW.yml.
+help:
+  title: '§6=== §f§lRewards help§r §6==='
+  claim: '§e/reward claim §7- §bDaily check-in'
+  status: '§e/reward status §7- §bShow your check-in status'
+  auto: '§e/reward auto <on|off> §7- §bClaim automatically when you join'
+  retry: '§e/reward retry §7- §bRetry pending rewards in batches'
+  reload: '§e/reward reload §7- §bRead the settings again'
+  menu: '§e/reward menu §7- §bOpen the management window (sponsor, grant, retry, reload)'
+  sponsor: '§e/reward sponsor <player> <amount> [note] §7- §bPay a sponsor reward and note it on the player'
+  grant: '§e/reward grant <UUID> <namespace> <claim id> <currency> <amount> §7- §bPay a reward with a fixed id'
+  plan: '§e/reward plan <status|mode <auto|enable|disable>|fields <all|none|fields...>> §7- §bManage the Plan display'
+ore:
+  found: "§e[Reward] You found a mining reward: ${0} silver ${1}"
+  faces:
+    - "(≧∀≦)ゞ"
+    - "⁽⁽٩(๑˃̶͈̀ ᗨ ˂̶͈́)۶⁾⁾"
+    - "(*ﾟ∀ﾟ*)"
+    - "ε٩(๑> ₃ <)۶з"
+    - "ヽ(✿ﾟ▽ﾟ)ノ"
+    - "d(d＇∀＇)"
+    - "(ﾉ>ω<)ﾉ"
+sponsor:
+  usage: "§7Usage: /reward sponsor <player name or UUID> <amount> [note]"
+  paid: "§7[Reward] §aThank you for your support; you received ${0}."
+  done: "§7[Reward] §aRecorded the support of ${0}: ${1}, paid ${2} (${3})"
+  noRecord: "§eThe reward was paid but could not be noted on the player (needs tokaProfiles): §a${0}"
+bar:
+  processing: "[Reward] Checking in"
+msg:
+  PAID: '§7[Reward] §aChecked in: you received ${0}, ${1} days in a row.'
+  ALREADY: '§7[Reward] §eYou have already checked in today.'
+  PENDING: '§7[Reward] §eYour reward is kept as pending; try again later.'
+  DISABLED: '§7[Reward] §eDaily check-in is not enabled yet.'
+  status: '§7[Reward] §bLast check-in: §a${0}§b, §a${1}§b days in a row, §a${2}§b in total.'
+  automatic: '§7[Reward] §aAutomatic claim on join is now ${0}.'
+  retry: '§7[Reward] §a${0} pending rewards queued.'
+  reloaded: '§7[Reward] §aSettings reloaded.'
+  cancelled: '§7[Reward] §bCancelled.'
+  grant: '§7[Reward] §bState: §a${0}§b, claim id: §a${1}§b, amount: §a${2}§b.'
+err:
+  permission: '§7[Reward] §cYou do not have permission.'
+  player: '§7[Reward] §eThis command must be used in game.'
+  syntax: '§7[Reward] §eInvalid arguments; see /reward help.'
+  failed: '§7[Reward] §cThat failed; try again later.'
+  backend: '§7[Reward] §cTo change the storage format, disable the plugin and migrate first.'
+ui:
+  title: Daily check-in
+  body: "Last check-in: ${0}\n${1} days in a row, ${2} in total."
+  claim: "Check in"
+  voteButton: "Vote first, then check in!"
+  bonusOn: "You voted ${0} times this month; check-in amount x${1}."
+  bonusNeed: "You voted ${0} times this month; ${1} more for a check-in amount x${2}."
+  remind: "[Reminder] You have not voted today. Voting through the link also gives a check-in bonus!"
+  remindUrl: "Link: ${0}"
+  close: "§cClose"
+  cancel: "§cCancel"
+  vote:
+    title: Voting and check-in
+    how: How to vote
+    url: "Link: §b${0}§r\nOne vote per day."
+    noUrl: No voting link is set.
+    todayHeader: Today's vote
+    today:
+      "off": Vote lookup is not enabled.
+      unknown: The vote record is not available right now; try again later.
+      none: You have not voted today.
+      unclaimed: Voted; the bonus is added when you check in.
+      claimed: Voted; the bonus has been claimed.
+    month: "Votes this month: ${0}"
+    bonus: With ${0} votes this month, check-in pays an extra ${1} times.
+    noBonus: Voting gives no check-in bonus at the moment.
+    checkinHeader: Check-in
+    checkin: ${0} days in a row, ${1} in total.
+    auto: Check in automatically on join
+    fact: "Did you know: ${0}"
+  admin:
+    title: Reward management
+    btnSponsor: "Pay a sponsor reward"
+    btnGrant: "Grant with a fixed id"
+    btnRetry: "Retry pending rewards"
+    btnReload: "Reload settings"
+    accept: "Confirm"
+    confirm: Confirm payment
+    retryAsk: Retry all pending rewards now?
+    reloadAsk: Read config.yml again?
+    amount: Amount (whole number)
+    amountHint: For example 100
+    amountBad: "§cThe amount must be a whole number of 1 or more"
+    note: Note (optional)
+    noteHint: Written to the player's notes
+    space: Namespace
+    spaceHint: For example event
+    operation: Claim id
+    operationHint: The same id is paid only once
+    currency: Currency
+    currencyHint: Currency code
+    pick:
+      title: Choose a player
+      hint: Search to shorten the online list; type the name of an offline player.
+      search: Search online players
+      searchHint: Part of a name
+      online: Online player
+      none: (none)
+      offline: Offline player name
+      offlineHint: Used first when filled in
+      missing: "§cChoose or enter a player"
+      unknown: "§cPlayer ${0} not found"
+    sponsor:
+      title: Sponsor ${0}
+      label: "To: ${0}"
+      content: "To: ${0}\nAmount: ${1}\nNote: ${2}"
+    grant:
+      title: Grant to ${0}
+      label: "To: ${0}"
+      bad: "§cNamespace, claim id and currency may only use letters, digits and _.:-; the amount must be a whole number of 1 or more"
+      content: "To: ${0}\nNamespace: ${1}\nClaim id: ${2}\nCurrency: ${3}\nAmount: ${4}"
+log:
+  ready: '§bRewards ready: storage format §a${0}'
+  failed: '§cProcessing reward data failed: §a${0}'
+  config: '§eInvalid setting, keeping the last valid one: §a${0}'
+status:
+  "on": "on"
+  "off": "off"
+plan:
+  streak: Check-in streak
+  total: Total check-ins
+  lastDay: Last check-in date
+  automatic: Claim on join
+  pending: Pending rewards on the server
+  ready: '§bPlan data display connected'
+  unsupported: '§eThe Plan version or API is not ready; rewards keep working'
+  missing: '§eThe Plan display was requested but Plan is not ready; use /${0} plan mode auto to detect it automatically.'
+  detected: '§bPlan detected, current mode §a${0}§b; use /${1} plan status for the display settings.'
+  configureFailed: '§ePlan setup not completed: §a${0}'
+  noPermission: '§cYou do not have permission to manage the Plan display.'
+  configured: '§aPlan display settings saved; use /${0} plan status to view.'
+  usage: '§e/${0} plan status | mode <auto|enable|disable> | fields <all|none|fields...>'
+fun:
+  facts:
+    - "An octopus has three hearts."
+    - "Honey almost never spoils."
+    - "A day on Venus is longer than its year."
+    - "Botanically, a banana is a berry."
+    - "A whale is not a fish but a mammal."
+    - "Light takes a little over 8 minutes from the Sun to the Earth."
+    - "About seventy percent of the Earth is covered by sea."
+    - "A polar bear's skin is black."
+    - "A giraffe has seven neck bones, like a human."
+    - "In seahorses it is the father who gives birth."
+    - "Butterflies taste with their feet."
+    - "An adult has about 206 bones."
+    - "The Moon moves a few centimetres further away every year."
+    - "Jupiter is the largest planet in the solar system."
+    - "Water is densest at about 4 degrees Celsius."
+    - "Sound travels faster in water than in air."
+    - "Yushan, about 3,952 metres, is the highest peak in Taiwan."
+    - "Pi never ends and never repeats."
+    - "Corals are animals, not plants."
+    - "Bamboo is a grass."
+    - "The small dots on a strawberry are the real fruits."
+    - "Hummingbirds are among the few birds that can fly backwards."
+    - "Crows can remember human faces."
+    - "Starfish have no brain."
+    - "Jellyfish have no heart and no brain."
+    - "Wombat droppings are cube-shaped."
+    - "Koala fingerprints look much like human ones."
+    - "Fireflies glow to communicate."
+    - "Penguins cannot fly but swim very well."
+    - "Bees pollinate crops."
+    - "Minecraft was first developed by Markus Persson."
+    - "Minecraft 1.0 was released in November 2011."
+    - "The creeper came from a pig model that went wrong."
+    - "The Ender Dragon was the first boss in the game."
+    - "One block in the Nether equals eight in the Overworld."
+    - "Most blocks stack up to 64."
+    - "Cats scare creepers away."
+    - "Diamond ore is mostly found deep underground."
+    - "A thrown egg may hatch a chicken."
+    - "A villager's job comes from the job block nearby."
+    - "Lava meeting water makes obsidian or cobblestone."
+    - "A day in the game is about 20 real minutes."
+    - "Cave spider bites poison you."
+    - "Looking an Enderman in the eye makes it angry."
+    - "A creeper killed by a skeleton drops a music disc."
+    - "Bedrock cannot be broken in Survival."
+    - "Sleeping in a bed skips the night."
+    - "A creeper struck by lightning becomes charged."
+    - "A pig struck by lightning becomes a zombified piglin."
+    - "A bucket of lava is fuel that smelts many items."
