@@ -18,7 +18,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * A chance of money for mining ore in the regions that are set. What each ore gives is a line of the configuration (a chance out of
- * 300, and a smallest and largest amount); mining with Silk Touch gives nothing. What is won is added up for a few seconds and paid
+ * 301, and a smallest and largest amount); mining with Silk Touch gives nothing. What is won is added up for a few seconds and paid
  * in one go, so mining does not write a line of the ledger for every block.
  */
 final class Ore implements Listener {
