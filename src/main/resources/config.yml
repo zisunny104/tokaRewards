@@ -30,12 +30,11 @@ sponsor:
   currency: coin # tokaEconomy 的貨幣代碼（coin＝金幣）
   per-unit: 1 # 每 1 單位贊助金額給多少（無條件捨去）
 # 礦物獎勵：在 regions 列的區域挖礦，有機率獲得 currency。chance 是 301 分之幾（0 到 300），金額在 min 到 max 之間；
-# 精準採集不算。away-cancels：離開狀態（tokaAnchor 判斷）的玩家在任何地方都不能挖下表的方塊，避免掛機挖。贏得的金額每 pay-seconds 秒一次付清。
+# 精準採集不算；離開狀態（tokaAnchor 判斷）的玩家照常挖掘，但沒有獎勵。贏得的金額每 pay-seconds 秒一次付清。
 ore:
   enabled: false
   currency: money
   regions: [resource]
-  away-cancels: true
   pay-seconds: 10
   table:
     stone: {chance: 3, min: 5, max: 15}

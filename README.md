@@ -51,10 +51,9 @@ Plan 預設 mode: auto、fields: all；enable 在 Plan 未就緒時提示，disa
 
 `ore.enabled` 開啟後生效，需搭配 tokaRegions 與 tokaEconomy。
 
-- 只在 `ore.regions` 列出的區域發放；使用精準採集不發放。
+- 只在 `ore.regions` 列出的區域發放；使用精準採集，或閒置中（需安裝 tokaAnchor）不發放。
 - 可得獎勵的方塊：石頭與煤、鐵、金、紅石、石英、鑽石、青金石、綠寶石礦。各自的機率 `chance`（0–300，表示 301 分之幾）與金額範圍 `min`、`max` 設定在 `ore.table`。
 - 金額累計後每 `ore.pay-seconds` 秒一次入帳。
-- `ore.away-cancels` 開啟且安裝 tokaAnchor 時，閒置玩家無法破壞上述方塊（不限區域）。
 - 有 tokaDisplay 時顯示在畫面頂部，否則顯示在聊天室。
 
 ## 贊助獎勵

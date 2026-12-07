@@ -18,7 +18,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * A chance of money for mining ore in the regions that are set. What each ore gives is a line of the configuration (a chance out of
- * 301, and a smallest and largest amount); mining with Silk Touch gives nothing. What is won is added up for a few seconds and paid
+ * 301, and a smallest and largest amount); mining with Silk Touch or while away gives nothing. What is won is added up for a few seconds and paid
  * in one go, so mining does not write a line of the ledger for every block.
  */
 final class Ore implements Listener {
@@ -29,7 +29,6 @@ final class Ore implements Listener {
     private final Map<UUID, Long> owed = new ConcurrentHashMap<>();
     private List<String> regions = List.of();
     private String currency = "money";
-    private boolean cancelWhenAway = true;
 
     Ore(Main plugin) { this.plugin = plugin; }
 
@@ -40,7 +39,6 @@ final class Ore implements Listener {
         var config = plugin.getConfig();
         currency = config.getString("ore.currency", "money");
         regions = config.getStringList("ore.regions");
-        cancelWhenAway = config.getBoolean("ore.away-cancels", true);
         rules.clear();
         var table = config.getSection("ore.table");
         for (String key : table.getKeys(false)) {
@@ -86,11 +84,11 @@ final class Ore implements Listener {
         String kind = kind(event.getBlock().getId());
         if (kind == null) return;
         Player player = event.getPlayer();
-        if (cancelWhenAway && away(player)) { event.setCancelled(); return; }
         Rule rule = rules.get(kind);
         if (rule == null || (event.getItem() != null && event.getItem().getEnchantment(Enchantment.ID_SILK_TOUCH) != null)) return;
         String region = regionAt(player);
         if (region == null || regions.stream().noneMatch(region::equalsIgnoreCase)) return;
+        if (away(player)) return;
         if (ThreadLocalRandom.current().nextInt(301) >= rule.chance()) return;
         long won = rule.min() + ThreadLocalRandom.current().nextInt(rule.max() - rule.min() + 1);
         if (won < 1) return;
