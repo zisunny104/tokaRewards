@@ -194,3 +194,7 @@ fun:
     - "被閃電擊中的苦力怕會變成閃電苦力怕。"
     - "被閃電擊中的豬會變成殭屍豬布林。"
     - "一桶熔岩可以當燃料，燒煉很多物品。"
+registration:
+  reward:
+    description: "獎勵與每日簽到；claim、status、auto 人人可用，其餘為管理員"
+    usage: "/reward <claim|status|auto|menu|sponsor|grant|retry|reload|plan|help>"

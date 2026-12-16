@@ -188,3 +188,7 @@ fun:
     - "A creeper struck by lightning becomes charged."
     - "A pig struck by lightning becomes a zombified piglin."
     - "A bucket of lava is fuel that smelts many items."
+registration:
+  reward:
+    description: "Rewards and daily check-in; claim, status and auto are for everyone, the rest for admins"
+    usage: "/reward <claim|status|auto|menu|sponsor|grant|retry|reload|plan|help>"

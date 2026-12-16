@@ -33,16 +33,17 @@ public final class Main extends PluginBase implements Listener {
 
     @Override public void onEnable() {
         saveDefaultConfig();
+        messages = new Messages(getClass().getClassLoader(), getDataFolder().toPath(), getConfig().getString("language"), getLogger()::warning);
+        registerCommand("reward", "tokaRewards.use", messages.text("registration.reward.description"), messages.text("registration.reward.usage"), "rewards");
         suggest("reward",
-                new CommandParameter[]{CommandParameter.newEnum("動作", new String[]{"help","claim","status","auto","reload","retry","grant","sponsor","menu","plan"})},
-                new CommandParameter[]{CommandParameter.newEnum("動作", new String[]{"sponsor"}), CommandParameter.newType("玩家", CommandParamType.STRING), CommandParameter.newType("金額", CommandParamType.INT), CommandParameter.newType("說明", true, CommandParamType.RAWTEXT)},
-                new CommandParameter[]{CommandParameter.newEnum("動作", new String[]{"auto"}), CommandParameter.newEnum("自動領取", new String[]{"on","off"})},
-                new CommandParameter[]{CommandParameter.newEnum("動作", new String[]{"grant"}), CommandParameter.newType("玩家UUID", CommandParamType.STRING), CommandParameter.newType("命名空間", CommandParamType.STRING), CommandParameter.newType("操作", CommandParamType.STRING), CommandParameter.newType("貨幣", CommandParamType.STRING), CommandParameter.newType("金額", CommandParamType.INT)},
-                new CommandParameter[]{CommandParameter.newEnum("動作", new String[]{"plan"}), CommandParameter.newEnum("Plan動作", new String[]{"status"})},
-                new CommandParameter[]{CommandParameter.newEnum("動作", new String[]{"plan"}), CommandParameter.newEnum("Plan動作", new String[]{"mode"}), CommandParameter.newEnum("模式", new String[]{"auto","enable","disable"})},
-                new CommandParameter[]{CommandParameter.newEnum("動作", new String[]{"plan"}), CommandParameter.newEnum("Plan動作", new String[]{"fields"}), CommandParameter.newType("欄位", CommandParamType.RAWTEXT)});
+                new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"help","claim","status","auto","reload","retry","grant","sponsor","menu","plan"}))},
+                new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"sponsor"})), CommandParameter.newType("玩家", CommandParamType.STRING), CommandParameter.newType("金額", CommandParamType.INT), CommandParameter.newType("說明", true, CommandParamType.RAWTEXT)},
+                new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"auto"})), CommandParameter.newEnum("自動領取", unique(new String[]{"on","off"}))},
+                new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"grant"})), CommandParameter.newType("玩家UUID", CommandParamType.STRING), CommandParameter.newType("命名空間", CommandParamType.STRING), CommandParameter.newType("操作", CommandParamType.STRING), CommandParameter.newType("貨幣", CommandParamType.STRING), CommandParameter.newType("金額", CommandParamType.INT)},
+                new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"plan"})), CommandParameter.newEnum("Plan動作", unique(new String[]{"status"}))},
+                new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"plan"})), CommandParameter.newEnum("Plan動作", unique(new String[]{"mode"})), CommandParameter.newEnum("模式", unique(new String[]{"auto","enable","disable"}))},
+                new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"plan"})), CommandParameter.newEnum("Plan動作", unique(new String[]{"fields"})), CommandParameter.newType("欄位", CommandParamType.RAWTEXT)});
         try {
-            messages = new Messages(getClass().getClassLoader(), getDataFolder().toPath(), getConfig().getString("language"), getLogger()::warning);
             backend = Backend.valueOf(getConfig().getString("storage.backend").toUpperCase(Locale.ROOT));
             RewardSettings settings = RewardSettings.parse(getConfig().getAll());
             votes = new VoteClient(VoteClient.Settings.parse(getConfig().getAll()), Clock.systemUTC());
@@ -329,4 +330,20 @@ public final class Main extends PluginBase implements Listener {
     }
     public String planStatusJson(){return planControl.statusJson();}
     public boolean configurePlan(String mode,String[] fields){return planControl.configure(mode,fields);}
+
+    /** Commands are registered here, not in plugin.yml, so that their texts come from the language files. */
+    private void registerCommand(String name, String permission, String description, String usage, String... aliases) {
+        if (getCommand(name) != null) return;
+        var command = new cn.nukkit.command.PluginCommand<>(name, this);
+        command.setDescription(description);
+        command.setUsage(usage);
+        if (permission != null) command.setPermission(permission);
+        if (aliases.length > 0) command.setAliases(aliases);
+        getServer().getCommandMap().register(getDescription().getName(), command);
+    }
+
+    /** The client merges enums by name, so the name is made from the values. */
+    private static cn.nukkit.command.data.CommandEnum unique(String... values) {
+        return new cn.nukkit.command.data.CommandEnum("toka_" + String.join("_", values), values);
+    }
 }
