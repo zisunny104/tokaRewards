@@ -60,7 +60,9 @@ final class Windows {
     // ---- form plumbing -------------------------------------------------------------------------------------------
 
     private void show(Player player, FormWindow window, Consumer<PlayerFormRespondedEvent> handler) {
-        pending.put(player.getUniqueId(), new Pending(player.showFormWindow(window), handler));
+        int id = player.showFormWindow(window);
+        if (id < 0) return;
+        pending.put(player.getUniqueId(), new Pending(id, handler));
     }
 
     /** Called for every answered form; true when it was one of ours. */
