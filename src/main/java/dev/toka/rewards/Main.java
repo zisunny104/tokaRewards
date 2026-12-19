@@ -34,7 +34,7 @@ public final class Main extends PluginBase implements Listener {
     @Override public void onEnable() {
         saveDefaultConfig();
         messages = new Messages(getClass().getClassLoader(), getDataFolder().toPath(), getConfig().getString("language"), getLogger()::warning);
-        registerCommand("reward", "tokaRewards.use", messages.text("registration.reward.description"), messages.text("registration.reward.usage"), "rewards");
+        registerCommand("reward", "tokaRewards.use;tokaRewards.admin", messages.text("registration.reward.description"), messages.text("registration.reward.usage"), "rewards");
         suggest("reward",
                 new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"help","claim","status","auto","reload","retry","grant","sponsor","menu","plan"}))},
                 new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"sponsor"})), CommandParameter.newType("玩家", CommandParamType.STRING), CommandParameter.newType("金額", CommandParamType.INT), CommandParameter.newType("說明", true, CommandParamType.RAWTEXT)},
@@ -105,6 +105,7 @@ public final class Main extends PluginBase implements Listener {
         votes.lookup(player.getName()).thenAccept(snapshot -> main(() -> { if (player.isOnline()) done.accept(snapshot); }));
     }
     void setAutomatic(Player player, boolean on) {
+        if (!player.hasPermission("tokaRewards.use")) { send(player, "err.permission"); return; }
         service.automatic(player.getUniqueId(), on).whenComplete((ignored, error) -> main(() -> {
             if (error != null) send(player, "err.failed");
             else send(player, "msg.automatic", text("status." + (on ? "on" : "off")));
@@ -233,7 +234,7 @@ public final class Main extends PluginBase implements Listener {
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (service == null) { send(sender,"err.failed"); return true; }
         if(planControl!=null && planControl.command(sender,args,"tokaRewards.admin"))return true;
-        String action = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
+        String action = args.length == 0 ? "status" : args[0].toLowerCase(Locale.ROOT);
         boolean admin = sender.hasPermission("tokaRewards.admin"), use = sender.hasPermission("tokaRewards.use");
         if (action.equals("help") && args.length <= 1) {
             send(sender,"help.title");
@@ -261,12 +262,13 @@ public final class Main extends PluginBase implements Listener {
             } else send(sender,"err.syntax");
             return true;
         }
+        if (args.length == 0 && admin && !use && sender instanceof Player self) { windows.admin(self); return true; }
         if (!use) { send(sender,"err.permission"); return true; }
         if (!(sender instanceof Player player)) { send(sender,"err.player"); return true; }
         switch(action) {
             case "claim" -> { if(args.length==1)claim(player);else send(player,"err.syntax"); }
             case "status" -> {
-                if(args.length!=1) { send(player,"err.syntax"); break; }
+                if(args.length>1) { send(player,"err.syntax"); break; }
                 service.profile(player.getUniqueId()).whenComplete((profile,error)->main(()-> {
                     if(error!=null)send(player,"err.failed");else { send(player,"msg.status",profile.get("lastDay").getAsString(),profile.get("streak").getAsInt(),profile.get("total").getAsLong()); show(player,profile); }
                 }));

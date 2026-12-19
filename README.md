@@ -2,6 +2,8 @@
 
 Nukkit 獎勵與每日簽到插件。使用 UUID 識別玩家，金額由 tokaEconomy 入帳；不以積分或 Plan 活躍度授予權限。
 
+`/reward` 開啟簽到狀態視窗；每日簽到停用時會說明原因。玩家功能使用 `tokaRewards.use`，管理功能使用 `tokaRewards.admin`；只有管理權限的帳號可直接開啟管理視窗。
+
 ## 功能與狀態
 
 | 功能 | 說明 |

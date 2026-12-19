@@ -53,6 +53,12 @@ final class Windows {
         this.plugin = plugin;
     }
 
+    private boolean allowed(Player player, String permission) {
+        if (player.hasPermission(permission)) return true;
+        player.sendMessage(t("err.permission"));
+        return false;
+    }
+
     private String t(String key, Object... args) {
         return plugin.messages().text(key, args);
     }
@@ -131,7 +137,13 @@ final class Windows {
      * month's votes and the settings each time, so it always says what the player has and what is still missing. Closing does nothing.
      */
     void open(Player player, JsonObject profile) {
+        if (!allowed(player, "tokaRewards.use")) return;
+        if (!plugin.service().settings().dailyEnabled()) {
+            menu(player, t("ui.title"), t("msg.DISABLED"), List.of(t("ui.close")), java.util.Collections.singletonList(null), index -> {});
+            return;
+        }
         plugin.lookupVote(player, snapshot -> {
+            if (!allowed(player, "tokaRewards.use")) return;
             var settings = plugin.service().settings();
             boolean voteKnown = plugin.voteEnabled() && snapshot.available();
             boolean missing = voteKnown && !snapshot.voted();
@@ -164,13 +176,14 @@ final class Windows {
     }
 
     private void claim(Player player) {
-        if (player.hasPermission("tokaRewards.use")) {
+        if (allowed(player, "tokaRewards.use")) {
             plugin.claimFor(player);
         }
     }
 
     /** How to vote, what today's vote is worth, the check-in numbers and the auto check-in switch, then a fun fact. */
     private void vote(Player player, JsonObject profile, VoteClient.Snapshot snapshot) {
+        if (!allowed(player, "tokaRewards.use")) return;
         var settings = plugin.service().settings();
         String url = plugin.voteUrl();
         boolean automatic = profile.get("automatic").getAsBoolean();
@@ -191,6 +204,7 @@ final class Windows {
         form.addElement(new ElementDivider());
         form.addElement(new ElementLabel(t("ui.vote.fact", VoteText.pick(plugin.messages().lines("fun.facts"), ThreadLocalRandom.current().nextLong()))));
         custom(player, form, response -> {
+            if (!allowed(player, "tokaRewards.use")) return;
             boolean next = Boolean.TRUE.equals(response.getToggleResponse(TOGGLE_AT));
             if (next != automatic) {
                 plugin.setAutomatic(player, next);
@@ -209,6 +223,7 @@ final class Windows {
         menu(player, t("ui.admin.title"), "",
                 List.of(t("ui.admin.btnSponsor"), t("ui.admin.btnGrant"), t("ui.admin.btnRetry"), t("ui.admin.btnReload"), t("ui.close")),
                 Arrays.asList(ICON_SPONSOR, ICON_GRANT, ICON_RETRY, ICON_RELOAD, null), index -> {
+                    if (!allowed(player, "tokaRewards.admin")) return;
                     switch (index) {
                         case 0 -> pick(player, "", null, this::sponsorForm);
                         case 1 -> pick(player, "", null, this::grantForm);
@@ -228,6 +243,7 @@ final class Windows {
 
     /** Player choice: search narrows the online dropdown, an offline name wins when typed. */
     private void pick(Player player, String search, String error, BiConsumer<Player, String> next) {
+        if (!allowed(player, "tokaRewards.admin")) return;
         String needle = search.strip().toLowerCase(Locale.ROOT);
         List<String> options = new ArrayList<>();
         options.add(t("ui.admin.pick.none"));
@@ -242,6 +258,7 @@ final class Windows {
         form.addElement(new ElementDropdown(t("ui.admin.pick.online"), options, options.size() == 2 ? 1 : 0));
         form.addElement(new ElementInput(t("ui.admin.pick.offline"), t("ui.admin.pick.offlineHint"), ""));
         custom(player, form, response -> {
+            if (!allowed(player, "tokaRewards.admin")) return;
             String typedSearch = input(response, 1);
             String offline = input(response, 3);
             int index = response.getDropdownResponse(2) == null ? 0 : response.getDropdownResponse(2).getElementID();
@@ -262,11 +279,13 @@ final class Windows {
     }
 
     private void sponsorForm(Player player, String name, String error, String amount, String note) {
+        if (!allowed(player, "tokaRewards.admin")) return;
         FormWindowCustom form = new FormWindowCustom(t("ui.admin.sponsor.title", name));
         form.addElement(new ElementLabel(error == null ? t("ui.admin.sponsor.label", name) : error));
         form.addElement(new ElementInput(t("ui.admin.amount"), t("ui.admin.amountHint"), amount));
         form.addElement(new ElementInput(t("ui.admin.note"), t("ui.admin.noteHint"), note));
         custom(player, form, response -> {
+            if (!allowed(player, "tokaRewards.admin")) return;
             String typed = input(response, 1);
             String said = input(response, 2);
             long value = digits(typed);
@@ -281,6 +300,7 @@ final class Windows {
     }
 
     private void grantForm(Player player, String name) {
+        if (!allowed(player, "tokaRewards.admin")) return;
         UUID id = plugin.uuidOf(name);
         if (id == null) {
             pick(player, "", t("ui.admin.pick.unknown", name), this::grantForm);
@@ -290,6 +310,7 @@ final class Windows {
     }
 
     private void grantForm(Player player, String name, UUID id, String error, String space, String operation, String amount, int currency) {
+        if (!allowed(player, "tokaRewards.admin")) return;
         List<String> codes = plugin.currencies();
         FormWindowCustom form = new FormWindowCustom(t("ui.admin.grant.title", name));
         form.addElement(new ElementLabel(error == null ? t("ui.admin.grant.label", name) : error));
@@ -302,6 +323,7 @@ final class Windows {
         }
         form.addElement(new ElementInput(t("ui.admin.amount"), t("ui.admin.amountHint"), amount));
         custom(player, form, response -> {
+            if (!allowed(player, "tokaRewards.admin")) return;
             String s = input(response, 1);
             String o = input(response, 2);
             int c = codes.isEmpty() || response.getDropdownResponse(3) == null ? 0 : response.getDropdownResponse(3).getElementID();
