@@ -196,5 +196,130 @@ fun:
     - "一桶熔岩可以當燃料，燒煉很多物品。"
 registration:
   reward:
-    description: "獎勵與每日簽到；claim、status、auto 人人可用，其餘為管理員"
-    usage: "/reward <claim|status|auto|menu|sponsor|grant|retry|reload|plan|help>"
+    description: "獎勵、活動與每日簽到"
+    usage: "/reward [動作]"
+
+campaign:
+  title: 獎勵
+  action: 動作
+  daily: 每日簽到
+  activities: 活動
+  inbox: 待領獎勵
+  titles: 稱號收藏
+  admin: 活動與獎勵包管理
+  management: 獎勵管理
+  close: 關閉
+  back: 返回
+  previous: 上一頁
+  next: 下一頁
+  confirm: 確認操作
+  accept: 確認
+  cancel: 取消
+  denied: '§c你沒有使用此功能的權限。'
+  unavailable: '§e活動未開放、已結束或此功能未就緒。'
+  changed: '§e設定已變更，請重新開啟視窗。'
+  requirements: 尚未達到簽到條件，或本期領取次數已用完。
+  helpPlayer: '§e/reward activities、inbox §7- 查看活動與待領獎勵。'
+  helpAdmin: '§e/reward activityadmin §7- 管理活動、發送獎勵包與核對領獎；packgrant <UUID> <獎勵包ID> <發放編號> 可從後台發放。'
+  failed: '§c操作未完成，請檢查領取條件、次數或後台記錄。'
+  logFailed: '活動與獎勵包操作失敗：${0}'
+  empty: 目前沒有可用項目。
+  manageActivities: 管理活動
+  activityBody: "${0}\n${1} 至 ${2}\n${3}，每人每期 ${4} 次\n需連續簽到 ${5} 天，累計 ${6} 次"
+  progress: "本期已領 ${0}/${1} 次；目前連續簽到 ${2} 天，累計 ${3} 次。"
+  edit: 編輯活動
+  claim: 領取
+  claimPending: 領取未完成項目
+  deliverySummary: 已發放 ${0} 項，待領 ${1} 項，需核對 ${2} 項。
+  enchantments: 附魔 ${0} 項
+  reviewNeeded: '§e部分物品需核對，其餘獎勵保留待領。'
+  pending: '§e部分獎勵待領，需確認背包空間與服務狀態。'
+  done: '§a獎勵已全部發放。'
+  pendingOnly: 只看待領
+  history: 查看領取紀錄
+  review: 領獎核對
+  inboxHint: 已取得的獎勵會保留；重新領取只處理尚未完成的項目。
+  reviewHint: 請先核對玩家背包與記錄。確認尚未收到時才返回待領，避免重複發放。
+  markDelivered: 確認已發放
+  returnPending: 確認未收到，返回待領
+  auditReview: '領獎核對：管理員=${0} 玩家=${1} 領取ID=${2} 項目=${3} 已發放=${4}'
+  create: 建立活動
+  packs: 獎勵包
+  packsHint: 選擇獎勵包管理項目。檔案設定使用 packs.yml。
+  createPack: 建立獎勵包
+  entries: 獎勵項目列表
+  preview: 查看獎勵內容
+  packCount: 共 ${0} 項獎勵
+  add: 加入獎勵項目
+  quantity: 修改數量
+  amount: 貨幣金額（正整數）
+  currency: 貨幣代碼
+  titleId: 收藏稱號 ID
+  titleText: 稱號文字
+  remove: 移除
+  removeEntry: 移除此項獎勵？不影響已建立的待領獎勵。
+  removePack: 移除此獎勵包？既有待領與領取紀錄會保留。
+  removeActivity: 移除此活動設定？既有領取次數與待領會保留。
+  emptyPack: 此獎勵包目前沒有項目，加入內容後才能發送或開放活動。
+  packEditHint: 可加入多個項目、逐項修改數量或移除。已開放活動使用的包不可清空。
+  packInUse: 活動正在引用此包，請先變更或移除引用的活動，才能刪除整包。
+  auditPack: '建立獎勵包：管理員=${0} 獎勵包=${1}'
+  auditEntry: '管理獎勵項目：管理員=${0} 獎勵包=${1} 項目=${2}'
+  auditRemove: '移除獎勵設定：管理員=${0} ID=${1}'
+  grant: 發送獎勵包
+  capture: 從手持物品建立獎勵
+  capturePreview: "${0}\n物品 ${1}，資料值 ${2}"
+  newPackName: 新獎勵包名稱
+  itemCount: 數量 1–4096
+  holdItem: '§e主手需持有物品。'
+  captured: '§a已加入獎勵包 ${0}。'
+  auditCapture: '建立物品獎勵：管理員=${0} 獎勵包=${1} 物品=${2} 數量=${3}'
+  player: 玩家名稱或 UUID
+  pack: 獎勵包 ID
+  operation: 發放編號
+  invalid: '§c設定格式不正確，請檢查欄位。'
+  granted: '§a已為 ${0} 建立待領獎勵：${1}'
+  auditGrant: '發送獎勵包：管理員=${0} 玩家=${1} 獎勵包=${2} 發放編號=${3}'
+  received: '§a尚有未完成獎勵，可由 /reward inbox 查看。'
+  id: 活動 ID
+  nameZh: 繁體中文名稱
+  nameEn: 英文名稱
+  enabled: 開放活動
+  start: 開始時間
+  end: 結束時間
+  periodLabel: 領取週期
+  limit: 每人每期次數 1–1000
+  permission: 額外權限
+  streak: 所需連續簽到天數
+  checkins: 所需累計簽到次數
+  saveConfirm: 儲存活動設定？既有領取次數與待領內容會保留。
+  saved: '§a活動設定已儲存。'
+  auditActivity: '儲存活動：管理員=${0} 活動=${1}'
+  syntax: '§e用法請見 /reward help，或使用 /reward 開啟視窗。'
+  type:
+    currency: 貨幣
+    item: 物品
+    title: 稱號
+  state:
+    WAIT: 待領
+    DONE: 已發放
+    REVIEW: 需管理員核對
+  period:
+    once: 全活動期間
+    daily: 每日
+  reason:
+    FULL: 背包空間不足，騰出空間後可重新領取。
+    OFFLINE: 上次發放時玩家離線，可重新領取。
+    NO_PERMISSION: 上次發放時缺少領獎權限。
+    ECONOMY: 貨幣尚未入帳，等待服務恢復後重新領取。
+    PROFILES: 稱號服務未就緒，恢復後可重新領取。
+    SAVE_DISABLED: 伺服器未啟用玩家存檔，需由管理員處理。
+    VERIFY: 物品發放結果尚未確認，需由管理員核對。
+    ERROR: 上次發放未完成，管理員可查看後台記錄。
+    UNKNOWN: 尚未完成發放，可重新領取。
+    RETRY: 已確認未收到，可重新領取。
+  activityState:
+    disabled: 活動未開放
+    notStarted: 活動尚未開始
+    ended: 活動已結束
+    open: 活動開放中

@@ -1,0 +1,17 @@
+# 時間使用 ISO 8601，含時區；開始包含、結束不包含。
+# once：全活動期間；daily：依 daily.timezone 每日重置領取次數。
+# permission 留空表示不額外限制；簽到條件 0 表示不限制。
+activities:
+  welcome:
+    names:
+      zh-TW: 迎新活動
+      en-US: Welcome event
+    pack: welcome
+    enabled: false
+    start: '2027-01-01T00:00:00Z'
+    end: '2028-01-01T00:00:00Z'
+    period: once
+    limit: 1
+    permission: ''
+    required-streak: 0
+    required-checkins: 0

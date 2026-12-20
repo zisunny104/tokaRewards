@@ -65,7 +65,7 @@ final class Windows {
 
     // ---- form plumbing -------------------------------------------------------------------------------------------
 
-    private void show(Player player, FormWindow window, Consumer<PlayerFormRespondedEvent> handler) {
+    void show(Player player, FormWindow window, Consumer<PlayerFormRespondedEvent> handler) {
         int id = player.showFormWindow(window);
         if (id < 0) return;
         pending.put(player.getUniqueId(), new Pending(id, handler));
@@ -220,9 +220,13 @@ final class Windows {
             player.sendMessage(t("err.permission"));
             return;
         }
+        List<String> labels = new ArrayList<>(List.of(t("ui.admin.btnSponsor"), t("ui.admin.btnGrant"), t("ui.admin.btnRetry"), t("ui.admin.btnReload")));
+        List<String> images = new ArrayList<>(Arrays.asList(ICON_SPONSOR, ICON_GRANT, ICON_RETRY, ICON_RELOAD));
+        if (plugin.campaignsAvailable()) { labels.add(t("campaign.admin")); images.add(null); }
+        labels.add(t("ui.close")); images.add(null);
         menu(player, t("ui.admin.title"), "",
-                List.of(t("ui.admin.btnSponsor"), t("ui.admin.btnGrant"), t("ui.admin.btnRetry"), t("ui.admin.btnReload"), t("ui.close")),
-                Arrays.asList(ICON_SPONSOR, ICON_GRANT, ICON_RETRY, ICON_RELOAD, null), index -> {
+                labels,
+                images, index -> {
                     if (!allowed(player, "tokaRewards.admin")) return;
                     switch (index) {
                         case 0 -> pick(player, "", null, this::sponsorForm);
@@ -231,6 +235,7 @@ final class Windows {
                                 p -> plugin.getServer().dispatchCommand(p, "reward retry"), this::cancelled);
                         case 3 -> confirm(player, t("ui.admin.btnReload"), t("ui.admin.reloadAsk"), t("ui.admin.accept"),
                                 p -> plugin.getServer().dispatchCommand(p, "reward reload"), this::cancelled);
+                        case 4 -> { if(plugin.campaignsAvailable())plugin.openCampaignAdmin(player); }
                         default -> {
                         }
                     }

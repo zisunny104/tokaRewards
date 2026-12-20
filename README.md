@@ -1,8 +1,8 @@
 # tokaRewards
 
-Nukkit 獎勵與每日簽到插件。使用 UUID 識別玩家，金額由 tokaEconomy 入帳；不以積分或 Plan 活躍度授予權限。
+伺服器獎勵與活動插件，提供簽到、貨幣、物品與收藏稱號。使用 UUID 識別玩家；貨幣由 tokaEconomy 入帳，稱號由 tokaProfiles 保存，不授予管理權限。
 
-`/reward` 開啟簽到狀態視窗；每日簽到停用時會說明原因。玩家功能使用 `tokaRewards.use`，管理功能使用 `tokaRewards.admin`；只有管理權限的帳號可直接開啟管理視窗。
+`/reward` 開啟獎勵首頁，可查看簽到、活動、待領獎勵與稱號收藏；每日簽到停用不影響活動。玩家功能使用 `tokaRewards.use`，管理功能使用 `tokaRewards.admin`；只有管理權限的帳號可直接開啟管理視窗。
 
 ## 功能與狀態
 
@@ -14,8 +14,16 @@ Nukkit 獎勵與每日簽到插件。使用 UUID 識別玩家，金額由 tokaEc
 | 挖礦獎勵 | 在指定區域挖礦有機率得到貨幣，預設停用 |
 | 贊助獎勵 | 管理員依贊助金額發放貨幣並留下紀錄 |
 | 可重試的獎勵入帳 | 相同 operation ID 去重，未入帳保留待領 |
-| 季節活動 | 預留通用 grant API；尚無活動排程管理 |
+| 獎勵包 | 組合貨幣、物品與收藏稱號；可發給離線玩家，之後自行領取 |
+| 活動 | 設定期間、每日或全期次數上限、額外權限與簽到條件；由玩家主動領取 |
+| 管理視窗 | 建立活動與獎勵包、管理項目和數量、匯入手持物品、發放及核對 |
 | Plan | 選用，auto 自動接入，可指定開放欄位 |
+
+## 活動與獎勵包
+
+獎勵包與活動均可由管理視窗建立。`packs.yml`、`activities.yml` 保存設定；迎新活動範例預設關閉。執行 `/reward activityadmin` 開啟管理視窗，或在獎勵管理內進入「活動與獎勵包管理」。設定、領取與核對流程見 [活動說明](docs/ACTIVITIES.md)。
+
+玩家使用 `/reward activities` 查看活動、`/reward inbox` 領取待領獎勵。背包不足或依賴暫時不可用時保留尚未完成的項目；已發放項目不會在重試時重發。物品結果無法確認時需管理員核對。稱號領取後加入收藏，不自動換下原稱號。
 
 ## 安裝與設定
 
@@ -31,7 +39,12 @@ API key 只寫在伺服器的設定檔，勿提交到版本庫。三種儲存的
 
 | 指令 | 權限 |
 | --- | --- |
-| `/reward` | 開啟簽到狀態；僅有管理權限時開啟管理視窗 |
+| `/reward` | 開啟獎勵首頁；僅有管理權限時開啟管理視窗 |
+| `/reward activities`、`activity <ID>` | 查看活動，使用 `tokaRewards.use` |
+| `/reward inbox`、`claimpack <領取ID>` | 查看與領取自己的獎勵，使用 `tokaRewards.use` |
+| `/reward packitem <獎勵包ID> [數量]` | 匯入主手物品，保留名稱、附魔與 NBT，使用 `tokaRewards.admin` |
+| `/reward activityadmin`、`review [UUID]` | 活動與領獎管理，使用 `tokaRewards.admin` |
+| `/reward packgrant <UUID> <獎勵包ID> <發放編號>` | 建立待領獎勵，使用 `tokaRewards.admin`；相同玩家與發放編號不重複建立 |
 | `/reward help` | 顯示目前身分可用的指令 |
 | /reward status、claim、auto <on\|off> | tokaRewards.use，預設一般玩家 |
 | /reward menu、retry、reload | tokaRewards.admin，預設 OP |
@@ -65,9 +78,11 @@ Plan 預設 mode: auto、fields: all；enable 在 Plan 未就緒時提示，disa
 
 `/reward sponsor <玩家> <金額> [說明]` 依 `金額 × sponsor.per-unit`（無條件捨去）發放 `sponsor.currency`。每次執行發放一次。贊助紀錄寫入 tokaProfiles 的玩家備註；沒有 tokaProfiles 時寫在後台記錄。
 
+Plan 的 `pending` 統計目前僅含原有貨幣獎勵；獎勵包狀態請從待領與核對視窗查看。
+
 ## API 與安全重試
 
-Main 提供 importProfilesJson、profileJson、grant、planStatusJson、configurePlan。匯入只允許 daily 停用時執行，已有資料必須完全一致，衝突不覆寫。匯入格式與 public 方法請見 Main.java、RewardsService.java；回傳 CompletableFuture 的操作為背景工作，操作遊戲世界請切回主執行緒。
+Main 提供 importProfilesJson、profileJson、grant、grantPack、planStatusJson、configurePlan。`grantPack(UUID, packId, operation)` 回傳 CompletableFuture<String>，結果為待領編號；供可信插件建立獎勵包，不直接操作玩家背包。匯入只允許 daily 停用時執行，已有資料必須完全一致，衝突不覆寫。匯入格式與 public 方法請見 Main.java、RewardsService.java；回傳 CompletableFuture 的操作為背景工作，操作遊戲世界請切回主執行緒。
 
 同一獎勵必須沿用相同 namespace、operation ID、貨幣及金額；不要在重試時產生新 ID。發獎前先持久化待領紀錄，tokaEconomy 確認入帳後才標為完成。中途重啟會重試原 ID，避免重複入帳。經濟收據隨帳戶保留，不可降版至不支援收據的版本。
 
@@ -86,7 +101,7 @@ Main 提供 importProfilesJson、profileJson、grant、planStatusJson、configur
 | tokaAnchor | 挖礦獎勵判斷是否閒置 |
 | tokaDisplay | 頂端訊息 |
 | tokaEconomy | 獎勵入帳（沒有時保留待領） |
-| tokaProfiles | 贊助紀錄寫入玩家資料 |
+| tokaProfiles | 贊助紀錄與稱號收藏；稱號獎勵需 0.6.0 以上 |
 | tokaRegions | 挖礦獎勵判斷所在區域 |
 | Plan | 統計展示 |
 

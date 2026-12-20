@@ -1,13 +1,13 @@
 name: tokaRewards
 main: dev.toka.rewards.Main
-version: "0.3.22"
+version: "0.4.0"
 api: ["1.0.0"]
 author: zisunny104
-softdepend: [tokaEconomy, Plan]
+softdepend: [tokaEconomy, tokaProfiles, Plan]
 permissions:
   tokaRewards.use:
-    description: "使用 /reward 的簽到、狀態與自動領取"
+    description: "使用簽到、活動與自己的待領獎勵"
     default: true
   tokaRewards.admin:
-    description: "管理員指令：menu、sponsor、grant、retry、reload、plan"
+    description: "管理活動、發送獎勵、核對領獎及維護設定"
     default: op

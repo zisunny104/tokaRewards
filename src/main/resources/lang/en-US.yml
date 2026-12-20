@@ -190,5 +190,130 @@ fun:
     - "A bucket of lava is fuel that smelts many items."
 registration:
   reward:
-    description: "Rewards and daily check-in; claim, status and auto are for everyone, the rest for admins"
-    usage: "/reward <claim|status|auto|menu|sponsor|grant|retry|reload|plan|help>"
+    description: "Rewards, activities and daily check-in"
+    usage: "/reward [action]"
+
+campaign:
+  title: Rewards
+  action: Action
+  daily: Daily check-in
+  activities: Activities
+  inbox: Pending rewards
+  titles: Title collection
+  admin: Activities and reward packs
+  management: Reward administration
+  close: Close
+  back: Back
+  previous: Previous
+  next: Next
+  confirm: Confirm
+  accept: Confirm
+  cancel: Cancel
+  denied: '§cYou do not have permission to use this feature.'
+  unavailable: '§eActivity is not open, has ended, or this feature is unavailable.'
+  changed: '§eSettings changed. Open the window again.'
+  requirements: Check-in requirements are not met, or the claim limit for this period has been reached.
+  helpPlayer: '§e/reward activities, inbox §7- View activities and pending rewards.'
+  helpAdmin: '§e/reward activityadmin §7- Manage activities, grants and delivery reviews; packgrant <UUID> <pack ID> <operation ID> also works from console.'
+  failed: '§cCould not complete the operation. Check requirements, claim limits or server logs.'
+  logFailed: 'Activity or reward pack operation failed: ${0}'
+  empty: No entries available.
+  manageActivities: Manage activities
+  activityBody: "ID: ${0}\nPeriod (UTC): ${1} to ${2}\nClaim period: ${3}, ${4} claims per player per period\nRequired check-in streak: ${5}; total check-ins: ${6}"
+  progress: "Claimed ${0}/${1} this period; current check-in streak: ${2}, total: ${3}."
+  edit: Edit activity
+  claim: Claim
+  claimPending: Claim unfinished entries
+  deliverySummary: '${0} delivered, ${1} pending, ${2} need review.'
+  enchantments: '${0} enchantments'
+  reviewNeeded: '§eSome items need administrator review. Other unfinished rewards remain pending.'
+  pending: '§eSome rewards are pending. Check inventory space and service availability, then retry from pending rewards.'
+  done: '§aAll rewards delivered.'
+  pendingOnly: Pending only
+  history: Claim history
+  review: Review deliveries
+  inboxHint: Entitled rewards are retained. Retrying only processes unfinished components.
+  reviewHint: Check the inventory and records first. Return to pending only if the item was not received, to avoid duplicate delivery.
+  markDelivered: Confirm delivered
+  returnPending: Confirm not received; return to pending
+  auditReview: 'Delivery review: admin=${0} player=${1} claim=${2} component=${3} delivered=${4}'
+  create: Create activity
+  packs: Reward packs
+  packsHint: Select a pack to manage its entries. File settings use packs.yml.
+  createPack: Create reward pack
+  entries: Reward entries
+  preview: View reward contents
+  packCount: '${0} reward entries'
+  add: Add reward entry
+  quantity: Change quantity
+  amount: Currency amount (positive integer)
+  currency: Currency code
+  titleId: Collectible title ID
+  titleText: Title text
+  remove: Remove
+  removeEntry: Remove this entry? Existing pending rewards are unchanged.
+  removePack: Remove this pack? Existing pending rewards and records are retained.
+  removeActivity: Remove this activity definition? Existing claim counts and pending rewards are retained.
+  emptyPack: This pack is empty. Add rewards before granting it or enabling an activity.
+  packEditHint: Add multiple entries, edit individual quantities or remove entries. Packs used by enabled activities cannot be emptied.
+  packInUse: This pack is referenced by an activity. Change or remove that activity before deleting the pack.
+  auditPack: 'Pack created: admin=${0} pack=${1}'
+  auditEntry: 'Reward entry managed: admin=${0} pack=${1} entry=${2}'
+  auditRemove: 'Reward definition removed: admin=${0} id=${1}'
+  grant: Send reward pack
+  capture: Create reward from held item
+  capturePreview: "Item: ${0} (${1}:${2})\nKeeps name, enchantments, lore and other NBT. Your held item is not consumed."
+  newPackName: New pack name (existing packs retain their name)
+  itemCount: Reward quantity (1–4096)
+  holdItem: '§eHold the reward item in your main hand first.'
+  captured: '§aItem added to pack ${0}; a new pack is created if this ID does not exist.'
+  auditCapture: 'Item reward captured: admin=${0} pack=${1} item=${2} quantity=${3}'
+  player: Player name or UUID
+  pack: Reward pack ID
+  operation: Operation ID (reuse the same ID when retrying)
+  invalid: '§cInvalid settings. Check the fields.'
+  granted: '§aCreated a pending reward for ${0}: ${1}'
+  auditGrant: 'Reward pack grant: admin=${0} player=${1} pack=${2} operation=${3}'
+  received: '§aYou have a new reward. Use /reward inbox to claim it.'
+  id: Activity ID (lowercase letters, digits, - and _; immutable)
+  nameZh: Traditional Chinese name
+  nameEn: English name
+  enabled: Enable activity
+  start: 'Start time with zone, e.g. 2027-01-01T00:00:00Z'
+  end: End time with zone
+  periodLabel: Claim period
+  limit: Claims per player per period (1–1000)
+  permission: Additional permission (optional)
+  streak: Required check-in streak
+  checkins: Required total check-ins
+  saveConfirm: Save activity settings? Existing claim counts and pending rewards are retained.
+  saved: '§aActivity settings saved.'
+  auditActivity: 'Activity saved: admin=${0} activity=${1}'
+  syntax: '§eUse /reward help for syntax, or /reward to open the menu.'
+  type:
+    currency: Currency
+    item: Item
+    title: Title
+  state:
+    WAIT: Pending
+    DONE: Delivered
+    REVIEW: Administrator review required
+  period:
+    once: Entire activity
+    daily: Daily
+  reason:
+    FULL: Insufficient inventory space. Free space before retrying.
+    OFFLINE: Player was offline during the last attempt. Retry to claim.
+    NO_PERMISSION: Claim permission was missing during the last attempt.
+    ECONOMY: Currency has not been deposited. Retry when the service is available.
+    PROFILES: The title service is unavailable. Retry when it is available.
+    SAVE_DISABLED: Player data saving is disabled. Contact an administrator.
+    VERIFY: Item delivery is unconfirmed. Administrator review is required.
+    ERROR: The last delivery attempt failed. Administrators can check server logs.
+    UNKNOWN: Delivery is incomplete. Retry to claim.
+    RETRY: Confirmed not received. Retry to claim.
+  activityState:
+    disabled: Activity is disabled
+    notStarted: Activity has not started
+    ended: Activity has ended
+    open: Activity is open

@@ -30,6 +30,20 @@ public final class Main extends PluginBase implements Listener {
     /** The retry runs every minute: a payment that keeps failing for the same reason is logged once, not once per retry. */
     private final WarnOnce warned = new WarnOnce();
     private Windows windows;
+    private Campaigns campaigns;
+    boolean campaignsAvailable() { return campaigns != null; }
+    public CompletableFuture<String> grantPack(UUID player,String packId,String operation) {
+        return campaigns==null?CompletableFuture.failedFuture(new IllegalStateException("Campaigns unavailable")):campaigns.grantPack(player,packId,operation);
+    }
+    Windows bundleWindows() { return windows; }
+    RewardsService rewardsService() { return service; }
+    String campaignText(String key,Object...args) { return text(key,args); }
+    void openCampaignAdmin(Player player) { if(campaigns!=null)campaigns.admin(player);else player.sendMessage(text("campaign.unavailable")); }
+    private void initCampaigns() {
+        try { campaigns=new Campaigns(this); refreshBundleCommands(); }
+        catch(Exception|LinkageError error){getLogger().error(text("campaign.logFailed",error.getMessage()),error);}
+    }
+    void refreshBundleCommands() { for(var player:getServer().getOnlinePlayers().values())player.sendCommandData(); }
 
     @Override public void onEnable() {
         saveDefaultConfig();
@@ -55,6 +69,7 @@ public final class Main extends PluginBase implements Listener {
                     () -> Set.of("streak","total","last-day","automatic","pending"),
                     (key,args) -> text(key,args), "reward");
             windows = new Windows(this);
+            initCampaigns();
             ore = new Ore(this);
             ore.load();
             getServer().getPluginManager().registerEvents(ore, this);
@@ -94,6 +109,7 @@ public final class Main extends PluginBase implements Listener {
     @Override public void onDisable() {
         if (ore != null) ore.pay();
         closePlan(); if (windows != null) windows.clear();
+        if (campaigns != null) try { campaigns.close(); } catch(Exception error){getLogger().error(text("campaign.logFailed",error.getMessage()),error);}
         if (votes != null) votes.close();
         if (service != null) try { service.close(); } catch (Exception error) { getLogger().error(text("log.failed", error.getClass().getSimpleName()), error); }
     }
@@ -187,6 +203,7 @@ public final class Main extends PluginBase implements Listener {
 
     @EventHandler public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        if(campaigns!=null && player.hasPermission("tokaRewards.use"))campaigns.notifyPending(player);
         service.profile(player.getUniqueId()).whenComplete((profile, error) -> main(() -> {
             if (!player.isOnline() || error != null || !service.settings().dailyEnabled()) return;
             publish(player.getUniqueId(), profile);
@@ -234,10 +251,12 @@ public final class Main extends PluginBase implements Listener {
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (service == null) { send(sender,"err.failed"); return true; }
         if(planControl!=null && planControl.command(sender,args,"tokaRewards.admin"))return true;
+        if(campaigns!=null && campaigns.command(sender,args))return true;
         String action = args.length == 0 ? "status" : args[0].toLowerCase(Locale.ROOT);
         boolean admin = sender.hasPermission("tokaRewards.admin"), use = sender.hasPermission("tokaRewards.use");
         if (action.equals("help") && args.length <= 1) {
             send(sender,"help.title");
+            if(campaigns!=null)campaigns.help(sender);
             if (use && sender instanceof Player) { send(sender,"help.claim"); send(sender,"help.status"); send(sender,"help.auto"); }
             if (admin) { send(sender,"help.menu"); send(sender,"help.sponsor"); send(sender,"help.retry"); send(sender,"help.reload"); send(sender,"help.grant"); send(sender,"help.plan"); }
             return true;
@@ -294,8 +313,10 @@ public final class Main extends PluginBase implements Listener {
         if (Backend.valueOf(getConfig().getString("storage.backend").toUpperCase(Locale.ROOT)) != backend) throw new IllegalArgumentException(text("err.backend"));
         VoteClient replacement = new VoteClient(VoteClient.Settings.parse(getConfig().getAll()),Clock.systemUTC());
         votes.close(); votes = replacement; service.settings(next);
+        if(campaigns!=null)campaigns.reload();else initCampaigns();
         ore.load();
         messages = new Messages(getClass().getClassLoader(),getDataFolder().toPath(),getConfig().getString("language"),getLogger()::warning);
+        refreshBundleCommands();
         closePlan(); attachPlan();
         scheduleTasks();
     }
@@ -336,7 +357,11 @@ public final class Main extends PluginBase implements Listener {
     /** Commands are registered here, not in plugin.yml, so that their texts come from the language files. */
     private void registerCommand(String name, String permission, String description, String usage, String... aliases) {
         if (getCommand(name) != null) return;
-        var command = new cn.nukkit.command.PluginCommand<>(name, this);
+        var command = new cn.nukkit.command.PluginCommand<Main>(name, this) {
+            @Override public cn.nukkit.command.data.CommandDataVersions generateCustomCommandData(Player player) {
+                return BundleCommands.prepare(player,super.generateCustomCommandData(player),campaigns==null?null:campaigns.catalog(),Main.this::campaignText);
+            }
+        };
         command.setDescription(description);
         command.setUsage(usage);
         if (permission != null) command.setPermission(permission);

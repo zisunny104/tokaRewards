@@ -1,0 +1,16 @@
+# 定義獎勵包；ID 與已發放稱號的內容應保持不變。
+packs:
+  welcome:
+    names:
+      zh-TW: 迎新獎勵
+      en-US: Welcome rewards
+    rewards:
+      - type: currency
+        currency: money
+        amount: 100
+      - type: item
+        item: minecraft:diamond
+        count: 1
+      - type: title
+        id: newcomer
+        name: 新旅人
