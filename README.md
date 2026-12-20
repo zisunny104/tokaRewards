@@ -43,11 +43,12 @@ API key 只寫在伺服器的設定檔，勿提交到版本庫。三種儲存的
 | `/reward activities`、`activity <ID>` | 查看活動，使用 `tokaRewards.use` |
 | `/reward inbox`、`claimpack <領取ID>` | 查看與領取自己的獎勵，使用 `tokaRewards.use` |
 | `/reward packitem <獎勵包ID> [數量]` | 匯入主手物品，保留名稱、附魔與 NBT，使用 `tokaRewards.admin` |
-| `/reward admin`、`review [UUID]` | 活動與領獎管理，使用 `tokaRewards.admin` |
+| `/reward admin` | 開啟獎勵管理視窗，使用 `tokaRewards.admin` |
+| `/reward review [UUID]` | 核對領獎，使用 `tokaRewards.admin` |
 | `/reward packgrant <UUID> <獎勵包ID> <發放編號>` | 建立待領獎勵，使用 `tokaRewards.admin`；相同玩家與發放編號不重複建立 |
 | `/reward help` | 顯示目前身分可用的指令 |
 | /reward status、claim、auto <on\|off> | tokaRewards.use，預設一般玩家 |
-| /reward admin、retry、reload | tokaRewards.admin，預設 OP |
+| `/reward retry`、`/reward reload` | 重試貨幣入帳或重讀設定，使用 `tokaRewards.admin` |
 | /reward sponsor <玩家> <金額> [說明] | tokaRewards.admin |
 | /reward grant <UUID> <namespace> <operation> <currency> <amount> | tokaRewards.admin |
 | /reward plan status | tokaRewards.admin |
