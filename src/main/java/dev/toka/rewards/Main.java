@@ -50,6 +50,7 @@ public final class Main extends PluginBase implements Listener {
         messages = new Messages(getClass().getClassLoader(), getDataFolder().toPath(), getConfig().getString("language"), getLogger()::warning);
         registerCommand("reward", "tokaRewards.use;tokaRewards.admin", messages.text("registration.reward.description"), messages.text("registration.reward.usage"), "rewards");
         suggest("reward",
+                new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"help"})), CommandParameter.newType("頁碼", true, CommandParamType.INT)},
                 new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"help","menu","history","checkins","claim","status","auto","reload","retry","grant","sponsor","admin","plan"}))},
                 new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"sponsor"})), CommandParameter.newType("玩家", CommandParamType.STRING), CommandParameter.newType("金額", CommandParamType.INT), CommandParameter.newType("說明", true, CommandParamType.RAWTEXT)},
                 new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"auto"})), CommandParameter.newEnum("自動領取", unique(new String[]{"on","off"}))},
@@ -268,11 +269,18 @@ public final class Main extends PluginBase implements Listener {
         if(campaigns!=null && campaigns.command(sender,args))return true;
         String action = args.length == 0 ? "status" : args[0].toLowerCase(Locale.ROOT);
         boolean admin = sender.hasPermission("tokaRewards.admin"), use = sender.hasPermission("tokaRewards.use");
-        if (action.equals("help") && args.length <= 1) {
+        if (action.equals("help") && args.length <= 2) {
+            List<String> lines = new ArrayList<>();
+            if (use && sender instanceof Player) {
+                lines.add(text("entry.menu"));
+                if (campaigns != null) { lines.add(text("campaign.helpPlayer")); lines.add(text("entry.history")); lines.add(text("entry.checkins")); }
+                for (String key : List.of("claim","status","auto")) lines.add(text("help."+key));
+            }
+            if (admin) for (String key : List.of("menu","sponsor","retry","reload","grant","plan")) lines.add(text("help."+key));
+            var page = dev.toka.i18n.Pager.of(lines, 6, dev.toka.i18n.Pager.parse(args.length > 1 ? args[1] : null, 1));
             send(sender,"help.title");
-            if(campaigns!=null)campaigns.help(sender);
-            if (use && sender instanceof Player) { send(sender,"entry.menu"); send(sender,"entry.history"); send(sender,"entry.checkins"); send(sender,"help.claim"); send(sender,"help.status"); send(sender,"help.auto"); }
-            if (admin) { send(sender,"help.menu"); send(sender,"help.sponsor"); send(sender,"help.retry"); send(sender,"help.reload"); send(sender,"help.grant"); send(sender,"help.plan"); }
+            page.lines().forEach(sender::sendMessage);
+            send(sender,"entry.page",page.page(),page.pages());
             return true;
         }
         if (Set.of("reload","retry","grant","sponsor","admin").contains(action)) {

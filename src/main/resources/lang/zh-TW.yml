@@ -332,3 +332,4 @@ entry:
   help: '/reward help 查看指令說明'
   history: '/reward history 查看獎勵紀錄'
   checkins: '/reward checkins 查看簽到紀錄'
+  page: '第 ${0}/${1} 頁 · /reward help <頁碼>'

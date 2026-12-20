@@ -326,3 +326,4 @@ entry:
   help: '/reward help View commands'
   history: '/reward history View reward history'
   checkins: '/reward checkins View check-in history'
+  page: 'Page ${0}/${1} · /reward help <page>'
