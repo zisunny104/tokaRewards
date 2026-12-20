@@ -15,6 +15,20 @@ import java.util.function.Consumer;
 import static org.mockito.Mockito.*;
 
 public class RewardsFlowTest {
+    @Test public void shortAdminCommandUsesFullManagementAndRemovedCommandCannotOpenIt() throws Exception {
+        Main plugin=mock(Main.class,CALLS_REAL_METHODS);set(plugin,"messages",messages());
+        var service=mock(RewardsService.class);set(plugin,"service",service);
+        var windows=mock(Windows.class);set(plugin,"windows",windows);
+        Player player=mock(Player.class);when(player.hasPermission("tokaRewards.admin")).thenReturn(true);
+        plugin.onCommand(player,null,"reward",new String[]{"admin"});
+        set(plugin,"campaigns",mock(Campaigns.class,CALLS_REAL_METHODS));
+        plugin.onCommand(player,null,"reward",new String[]{"admin"});
+        plugin.onCommand(player,null,"reward",new String[]{"activityadmin"});
+        when(player.hasPermission("tokaRewards.admin")).thenReturn(false);
+        plugin.onCommand(player,null,"reward",new String[]{"admin"});
+        verify(windows,times(2)).admin(player);
+        verify(service,never()).profile(any());
+    }
     private void set(Main plugin, String key, Object value) throws Exception { var field = Main.class.getDeclaredField(key); field.setAccessible(true); field.set(plugin, value); }
 
     @Test public void theCityPassDefaultCommandOpensPlayerStatusAndSupportsAdminOnlyAccounts() throws Exception {

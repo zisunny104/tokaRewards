@@ -21,7 +21,7 @@
 
 ## 活動與獎勵包
 
-獎勵包與活動均可由管理視窗建立。`packs.yml`、`activities.yml` 保存設定；迎新活動範例預設關閉。執行 `/reward activityadmin` 開啟管理視窗，或在獎勵管理內進入「活動與獎勵包管理」。設定、領取與核對流程見 [活動說明](docs/ACTIVITIES.md)。
+獎勵包與活動均可由管理視窗建立。`packs.yml`、`activities.yml` 保存設定；迎新活動範例預設關閉。執行 `/reward admin` 開啟獎勵管理，再進入「活動與獎勵包管理」。設定、領取與核對流程見 [活動說明](docs/ACTIVITIES.md)。
 
 玩家使用 `/reward activities` 查看活動、`/reward inbox` 領取待領獎勵。背包不足或依賴暫時不可用時保留尚未完成的項目；已發放項目不會在重試時重發。物品結果無法確認時需管理員核對。稱號領取後加入收藏，不自動換下原稱號。
 
@@ -43,11 +43,11 @@ API key 只寫在伺服器的設定檔，勿提交到版本庫。三種儲存的
 | `/reward activities`、`activity <ID>` | 查看活動，使用 `tokaRewards.use` |
 | `/reward inbox`、`claimpack <領取ID>` | 查看與領取自己的獎勵，使用 `tokaRewards.use` |
 | `/reward packitem <獎勵包ID> [數量]` | 匯入主手物品，保留名稱、附魔與 NBT，使用 `tokaRewards.admin` |
-| `/reward activityadmin`、`review [UUID]` | 活動與領獎管理，使用 `tokaRewards.admin` |
+| `/reward admin`、`review [UUID]` | 活動與領獎管理，使用 `tokaRewards.admin` |
 | `/reward packgrant <UUID> <獎勵包ID> <發放編號>` | 建立待領獎勵，使用 `tokaRewards.admin`；相同玩家與發放編號不重複建立 |
 | `/reward help` | 顯示目前身分可用的指令 |
 | /reward status、claim、auto <on\|off> | tokaRewards.use，預設一般玩家 |
-| /reward menu、retry、reload | tokaRewards.admin，預設 OP |
+| /reward admin、retry、reload | tokaRewards.admin，預設 OP |
 | /reward sponsor <玩家> <金額> [說明] | tokaRewards.admin |
 | /reward grant <UUID> <namespace> <operation> <currency> <amount> | tokaRewards.admin |
 | /reward plan status | tokaRewards.admin |

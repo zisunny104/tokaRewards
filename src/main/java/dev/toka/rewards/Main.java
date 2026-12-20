@@ -50,7 +50,7 @@ public final class Main extends PluginBase implements Listener {
         messages = new Messages(getClass().getClassLoader(), getDataFolder().toPath(), getConfig().getString("language"), getLogger()::warning);
         registerCommand("reward", "tokaRewards.use;tokaRewards.admin", messages.text("registration.reward.description"), messages.text("registration.reward.usage"), "rewards");
         suggest("reward",
-                new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"help","claim","status","auto","reload","retry","grant","sponsor","menu","plan"}))},
+                new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"help","claim","status","auto","reload","retry","grant","sponsor","admin","plan"}))},
                 new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"sponsor"})), CommandParameter.newType("玩家", CommandParamType.STRING), CommandParameter.newType("金額", CommandParamType.INT), CommandParameter.newType("說明", true, CommandParamType.RAWTEXT)},
                 new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"auto"})), CommandParameter.newEnum("自動領取", unique(new String[]{"on","off"}))},
                 new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"grant"})), CommandParameter.newType("玩家UUID", CommandParamType.STRING), CommandParameter.newType("命名空間", CommandParamType.STRING), CommandParameter.newType("操作", CommandParamType.STRING), CommandParameter.newType("貨幣", CommandParamType.STRING), CommandParameter.newType("金額", CommandParamType.INT)},
@@ -261,11 +261,11 @@ public final class Main extends PluginBase implements Listener {
             if (admin) { send(sender,"help.menu"); send(sender,"help.sponsor"); send(sender,"help.retry"); send(sender,"help.reload"); send(sender,"help.grant"); send(sender,"help.plan"); }
             return true;
         }
-        if (Set.of("reload","retry","grant","sponsor","menu").contains(action)) {
+        if (Set.of("reload","retry","grant","sponsor","admin","menu").contains(action)) {
             if (!admin) { send(sender,"err.permission"); return true; }
             if (action.equals("reload") && args.length == 1) {
                 try { reloadSettings(); send(sender,"msg.reloaded"); } catch(Exception error) { send(sender,"err.failed"); getLogger().error(text("log.config", error.getClass().getSimpleName()), error); }
-            } else if (action.equals("menu") && args.length == 1) {
+            } else if ((action.equals("admin") || action.equals("menu")) && args.length == 1) {
                 if (sender instanceof Player player) windows.admin(player); else send(sender,"err.player");
             } else if (action.equals("retry") && args.length == 1) {
                 service.retryPending().whenComplete((count,error)-> { if(error!=null)error(sender,error);else main(()->send(sender,"msg.retry",count)); });

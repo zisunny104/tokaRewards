@@ -409,8 +409,8 @@ final class Campaigns implements AutoCloseable {
         if (args.length == 0 && sender instanceof Player player) { home(player); return true; }
         if (args.length == 0) return false;
         String action = args[0].toLowerCase(Locale.ROOT);
-        if (!Set.of("activities", "activity", "inbox", "claimpack", "activityadmin", "packgrant", "packitem", "review").contains(action)) return false;
-        boolean admin = Set.of("activityadmin", "packgrant", "packitem", "review").contains(action);
+        if (!Set.of("activities", "activity", "inbox", "claimpack", "packgrant", "packitem", "review").contains(action)) return false;
+        boolean admin = Set.of("packgrant", "packitem", "review").contains(action);
         if (!allowed(sender, admin)) return true;
         try {
             if (action.equals("packgrant") && args.length == 4) {
@@ -429,7 +429,7 @@ final class Campaigns implements AutoCloseable {
                 case "activity" -> { if (args.length != 2) throw new IllegalArgumentException(); activity(player, args[1], false); }
                 case "inbox" -> inbox(player, player.getUniqueId(), false, false);
                 case "claimpack" -> { if (args.length != 2) throw new IllegalArgumentException(); deliver(player, args[1]); }
-                case "activityadmin" -> admin(player);
+
                 case "review" -> { if (args.length == 2) inbox(player, UUID.fromString(args[1]), true, true); else reviewForm(player); }
                 default -> sender.sendMessage(t("syntax"));
             }
@@ -457,7 +457,6 @@ final class Campaigns implements AutoCloseable {
     }
     void help(CommandSender sender) {
         if (sender.hasPermission("tokaRewards.use")) sender.sendMessage(t("helpPlayer"));
-        if (sender.hasPermission("tokaRewards.admin")) sender.sendMessage(t("helpAdmin"));
     }
     void reload() { catalog.reload(); }
     @Override public void close() throws Exception { service.close(); }

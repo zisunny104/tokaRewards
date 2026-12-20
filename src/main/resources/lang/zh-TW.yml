@@ -5,7 +5,7 @@ help:
   auto: '§e/reward auto <on|off> §7- §b設定登入時自動領取'
   retry: '§e/reward retry §7- §b分批重試待領獎勵'
   reload: '§e/reward reload §7- §b重新讀取設定'
-  menu: '§e/reward menu §7- §b開啟管理視窗（贊助、發放、重試、重載）'
+  menu: '§e/reward admin §7- §b開啟獎勵管理視窗'
   sponsor: '§e/reward sponsor <玩家> <金額> [說明] §7- §b發放贊助獎勵並記進玩家備註'
   grant: '§e/reward grant <UUID> <命名空間> <領獎ID> <貨幣> <金額> §7- §b以固定 ID 發放獎勵'
   plan: '§e/reward plan <status|mode <auto|enable|disable>|fields <all|none|欄位...>> §7- §b管理 Plan 展示'
@@ -220,7 +220,6 @@ campaign:
   changed: '§e設定已變更，請重新開啟視窗。'
   requirements: 尚未達到簽到條件，或本期領取次數已用完。
   helpPlayer: '§e/reward activities、inbox §7- 查看活動與待領獎勵。'
-  helpAdmin: '§e/reward activityadmin §7- 管理活動、發送獎勵包與核對領獎；packgrant <UUID> <獎勵包ID> <發放編號> 可從後台發放。'
   failed: '§c操作未完成，請檢查領取條件、次數或後台記錄。'
   logFailed: '活動與獎勵包操作失敗：${0}'
   empty: 目前沒有可用項目。

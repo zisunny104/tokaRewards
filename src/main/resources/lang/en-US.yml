@@ -6,7 +6,7 @@ help:
   auto: '§e/reward auto <on|off> §7- §bClaim automatically when you join'
   retry: '§e/reward retry §7- §bRetry pending rewards in batches'
   reload: '§e/reward reload §7- §bRead the settings again'
-  menu: '§e/reward menu §7- §bOpen the management window (sponsor, grant, retry, reload)'
+  menu: '§e/reward admin §7- §bOpen reward administration'
   sponsor: '§e/reward sponsor <player> <amount> [note] §7- §bPay a sponsor reward and note it on the player'
   grant: '§e/reward grant <UUID> <namespace> <claim id> <currency> <amount> §7- §bPay a reward with a fixed id'
   plan: '§e/reward plan <status|mode <auto|enable|disable>|fields <all|none|fields...>> §7- §bManage the Plan display'
@@ -214,7 +214,6 @@ campaign:
   changed: '§eSettings changed. Open the window again.'
   requirements: Check-in requirements are not met, or the claim limit for this period has been reached.
   helpPlayer: '§e/reward activities, inbox §7- View activities and pending rewards.'
-  helpAdmin: '§e/reward activityadmin §7- Manage activities, grants and delivery reviews; packgrant <UUID> <pack ID> <operation ID> also works from console.'
   failed: '§cCould not complete the operation. Check requirements, claim limits or server logs.'
   logFailed: 'Activity or reward pack operation failed: ${0}'
   empty: No entries available.
