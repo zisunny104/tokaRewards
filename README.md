@@ -2,7 +2,7 @@
 
 伺服器獎勵與活動插件，提供簽到、貨幣、物品與收藏稱號。使用 UUID 識別玩家；貨幣由 tokaEconomy 入帳，稱號由 tokaProfiles 保存，不授予管理權限。
 
-`/reward` 開啟獎勵首頁，可查看簽到、活動、待領獎勵與稱號收藏；每日簽到停用不影響活動。玩家功能使用 `tokaRewards.use`，管理功能使用 `tokaRewards.admin`；只有管理權限的帳號可直接開啟管理視窗。
+`/reward` 顯示簡介與入口，`/reward menu` 開啟獎勵首頁，可查看簽到、活動、待領獎勵與稱號收藏；每日簽到停用不影響活動。玩家功能使用 `tokaRewards.use`，管理功能使用 `tokaRewards.admin`；管理視窗使用 `/reward admin`。
 
 ## 功能與狀態
 
@@ -115,3 +115,11 @@ Java 版本見 `pom.xml`。建置：`build.ps1`。
 以 [GNU General Public License v3.0](LICENSE) 授權。
 
 Copyright © zisunny104 與貢獻者。
+
+## 視窗與紀錄
+
+`/reward menu` 提供每日簽到、活動、待領獎勵、獎勵紀錄及簽到紀錄。稱號收藏依 Profiles 狀態與權限顯示。一般視窗需要 `tokaRewards.use`，管理視窗需要 `tokaRewards.admin`。
+
+`/reward history` 查看獎勵包發放與各項領取狀態，包含尚未領完的獎勵；每日簽到貨幣紀錄由 `/reward checkins` 依月份顯示。每頁最多八筆，日期使用設定的時區。舊簽到發獎紀錄可直接查詢；僅匯入累計次數的資料不會產生逐日紀錄。
+
+`/reward menu` 原本是管理入口，現在開啟一般玩家首頁。管理操作使用 `/reward admin`，一般玩家無法使用。

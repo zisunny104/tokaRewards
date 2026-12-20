@@ -50,7 +50,7 @@ public final class Main extends PluginBase implements Listener {
         messages = new Messages(getClass().getClassLoader(), getDataFolder().toPath(), getConfig().getString("language"), getLogger()::warning);
         registerCommand("reward", "tokaRewards.use;tokaRewards.admin", messages.text("registration.reward.description"), messages.text("registration.reward.usage"), "rewards");
         suggest("reward",
-                new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"help","claim","status","auto","reload","retry","grant","sponsor","admin","plan"}))},
+                new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"help","menu","history","checkins","claim","status","auto","reload","retry","grant","sponsor","admin","plan"}))},
                 new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"sponsor"})), CommandParameter.newType("玩家", CommandParamType.STRING), CommandParameter.newType("金額", CommandParamType.INT), CommandParameter.newType("說明", true, CommandParamType.RAWTEXT)},
                 new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"auto"})), CommandParameter.newEnum("自動領取", unique(new String[]{"on","off"}))},
                 new CommandParameter[]{CommandParameter.newEnum("動作", unique(new String[]{"grant"})), CommandParameter.newType("玩家UUID", CommandParamType.STRING), CommandParameter.newType("命名空間", CommandParamType.STRING), CommandParameter.newType("操作", CommandParamType.STRING), CommandParameter.newType("貨幣", CommandParamType.STRING), CommandParameter.newType("金額", CommandParamType.INT)},
@@ -251,21 +251,35 @@ public final class Main extends PluginBase implements Listener {
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (service == null) { send(sender,"err.failed"); return true; }
         if(planControl!=null && planControl.command(sender,args,"tokaRewards.admin"))return true;
+        if (args.length == 0) {
+            send(sender,"entry.description");
+            if (sender instanceof Player && sender.hasPermission("tokaRewards.use")) send(sender,"entry.menu");
+            send(sender,"entry.help");
+            if (sender instanceof Player && sender.hasPermission("tokaRewards.admin")) send(sender,"help.menu");
+            return true;
+        }
+        if (args[0].equalsIgnoreCase("menu") && campaigns==null) {
+            if (args.length != 1) { send(sender,"err.syntax"); return true; }
+            if (!sender.hasPermission("tokaRewards.use")) send(sender,"err.permission");
+            else if (sender instanceof Player) return onCommand(sender, command, label, new String[]{"status"});
+            else send(sender,"err.player");
+            return true;
+        }
         if(campaigns!=null && campaigns.command(sender,args))return true;
         String action = args.length == 0 ? "status" : args[0].toLowerCase(Locale.ROOT);
         boolean admin = sender.hasPermission("tokaRewards.admin"), use = sender.hasPermission("tokaRewards.use");
         if (action.equals("help") && args.length <= 1) {
             send(sender,"help.title");
             if(campaigns!=null)campaigns.help(sender);
-            if (use && sender instanceof Player) { send(sender,"help.claim"); send(sender,"help.status"); send(sender,"help.auto"); }
+            if (use && sender instanceof Player) { send(sender,"entry.menu"); send(sender,"entry.history"); send(sender,"entry.checkins"); send(sender,"help.claim"); send(sender,"help.status"); send(sender,"help.auto"); }
             if (admin) { send(sender,"help.menu"); send(sender,"help.sponsor"); send(sender,"help.retry"); send(sender,"help.reload"); send(sender,"help.grant"); send(sender,"help.plan"); }
             return true;
         }
-        if (Set.of("reload","retry","grant","sponsor","admin","menu").contains(action)) {
+        if (Set.of("reload","retry","grant","sponsor","admin").contains(action)) {
             if (!admin) { send(sender,"err.permission"); return true; }
             if (action.equals("reload") && args.length == 1) {
                 try { reloadSettings(); send(sender,"msg.reloaded"); } catch(Exception error) { send(sender,"err.failed"); getLogger().error(text("log.config", error.getClass().getSimpleName()), error); }
-            } else if ((action.equals("admin") || action.equals("menu")) && args.length == 1) {
+            } else if (action.equals("admin") && args.length == 1) {
                 if (sender instanceof Player player) windows.admin(player); else send(sender,"err.player");
             } else if (action.equals("retry") && args.length == 1) {
                 service.retryPending().whenComplete((count,error)-> { if(error!=null)error(sender,error);else main(()->send(sender,"msg.retry",count)); });
@@ -281,7 +295,7 @@ public final class Main extends PluginBase implements Listener {
             } else send(sender,"err.syntax");
             return true;
         }
-        if (args.length == 0 && admin && !use && sender instanceof Player self) { windows.admin(self); return true; }
+
         if (!use) { send(sender,"err.permission"); return true; }
         if (!(sender instanceof Player player)) { send(sender,"err.player"); return true; }
         switch(action) {

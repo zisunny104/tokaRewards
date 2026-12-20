@@ -31,17 +31,21 @@ public class RewardsFlowTest {
     }
     private void set(Main plugin, String key, Object value) throws Exception { var field = Main.class.getDeclaredField(key); field.setAccessible(true); field.set(plugin, value); }
 
-    @Test public void theCityPassDefaultCommandOpensPlayerStatusAndSupportsAdminOnlyAccounts() throws Exception {
+    @Test public void rootOnlyShowsGuidanceAndMenuCannotOpenAdministration() throws Exception {
         Main plugin = mock(Main.class, CALLS_REAL_METHODS); set(plugin, "messages", messages());
         RewardsService service = mock(RewardsService.class); set(plugin, "service", service);
         Windows windows = mock(Windows.class); set(plugin, "windows", windows);
-        Player player = mock(Player.class); when(player.getUniqueId()).thenReturn(UUID.randomUUID()); when(player.hasPermission("tokaRewards.use")).thenReturn(true);
-        when(service.profile(any())).thenReturn(new java.util.concurrent.CompletableFuture<>());
-        plugin.onCommand(player, null, "reward", new String[]{}); verify(service).profile(player.getUniqueId());
-        when(player.hasPermission("tokaRewards.use")).thenReturn(false); when(player.hasPermission("tokaRewards.admin")).thenReturn(true);
-        plugin.onCommand(player, null, "reward", new String[]{}); verify(windows).admin(player);
+        Player player = mock(Player.class); when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(player.hasPermission("tokaRewards.use")).thenReturn(true);
+        plugin.onCommand(player, null, "reward", new String[]{});
+        verify(service, never()).profile(any()); verify(windows, never()).admin(any());
+        verify(player).sendMessage(contains("/reward menu")); verify(player).sendMessage(contains("/reward help"));
+        when(player.hasPermission("tokaRewards.use")).thenReturn(false);
+        when(player.hasPermission("tokaRewards.admin")).thenReturn(true);
+        plugin.onCommand(player, null, "reward", new String[]{"menu"});
+        verify(windows, never()).admin(any()); verify(service, never()).profile(any());
+        plugin.onCommand(player, null, "reward", new String[]{"admin"}); verify(windows).admin(player);
     }
-
     @Test public void disabledDailyRewardsShowAnExplanationWithoutAClaimButton() throws Exception {
         Main plugin = mock(Main.class); when(plugin.messages()).thenReturn(messages());
         RewardsService service = mock(RewardsService.class); RewardSettings settings = mock(RewardSettings.class);

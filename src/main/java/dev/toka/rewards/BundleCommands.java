@@ -12,10 +12,10 @@ final class BundleCommands {
         if (data == null) return null;
         boolean use = player.hasPermission("tokaRewards.use"), admin = player.hasPermission("tokaRewards.admin");
         Set<String> words = new LinkedHashSet<>(); words.add("help");
-        if (use) words.addAll(List.of("status", "claim", "auto"));
+        if (use) words.addAll(List.of("menu", "status", "claim", "auto"));
         if (admin) words.addAll(List.of("admin", "retry", "reload", "grant", "sponsor", "plan"));
         if (catalog != null) {
-            if (use) words.addAll(List.of("activities", "activity", "inbox", "claimpack"));
+            if (use) words.addAll(List.of("history", "checkins", "activities", "activity", "inbox", "claimpack"));
             if (admin) words.addAll(List.of("packgrant", "packitem", "review"));
         }
         for (CommandData version : data.versions) {

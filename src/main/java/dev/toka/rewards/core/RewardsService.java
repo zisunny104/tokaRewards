@@ -42,6 +42,27 @@ public final class RewardsService implements AutoCloseable {
         return work(() -> readProfile(player).deepCopy());
     }
 
+    public record Checkin(LocalDate date, String state, String currency, long amount, int streak) {}
+
+    public CompletableFuture<List<Checkin>> checkins(UUID player, YearMonth month) {
+        return work(() -> {
+            YearMonth current = YearMonth.now(clock.withZone(settings.zone()));
+            if (month.getYear() < 1970 || month.isAfter(current)) throw new IllegalArgumentException("Invalid month");
+            List<Checkin> rows = new ArrayList<>();
+            for (int day = month.lengthOfMonth(); day >= 1; day--) {
+                LocalDate date = month.atDay(day);
+                var stored = store.load(claimKey(player, "daily", "daily:" + date));
+                if (stored.isEmpty()) continue;
+                var row = stored.get();
+                if (!player.toString().equals(row.get("uuid").getAsString()) || !"daily".equals(row.get("namespace").getAsString()))
+                    throw new IOException("Invalid check-in owner");
+                rows.add(new Checkin(date, row.get("state").getAsString(), row.get("currency").getAsString(),
+                        row.get("amount").getAsLong(), row.get("streak").getAsInt()));
+            }
+            return List.copyOf(rows);
+        });
+    }
+
     public CompletableFuture<Result> daily(UUID player, String name, long votes) {
         CompletableFuture<Result> answer = new CompletableFuture<>();
         enqueue(answer, () -> {

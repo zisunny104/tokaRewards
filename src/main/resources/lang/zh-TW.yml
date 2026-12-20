@@ -202,6 +202,8 @@ registration:
 campaign:
   title: 獎勵
   action: 動作
+  rewardHistory: 獎勵紀錄
+  checkinHistory: 簽到紀錄
   daily: 每日簽到
   activities: 活動
   inbox: 待領獎勵
@@ -322,3 +324,11 @@ campaign:
     notStarted: 活動尚未開始
     ended: 活動已結束
     open: 活動開放中
+
+
+entry:
+  description: 提供每日簽到、活動與獎勵領取。
+  menu: '/reward menu 開啟獎勵視窗'
+  help: '/reward help 查看指令說明'
+  history: '/reward history 查看獎勵紀錄'
+  checkins: '/reward checkins 查看簽到紀錄'

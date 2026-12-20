@@ -43,7 +43,7 @@ public class CampaignNavigationTest {
         var data = BundleCommands.prepare(player, versions, new Catalog(Map.of(), Map.of()), (key, args) -> key);
         Set<String> words = new HashSet<>();
         data.versions.getFirst().overloads.values().forEach(o -> { if(o.input.parameters[0].enumData != null) words.addAll(o.input.parameters[0].enumData.getValues()); });
-        assertTrue(words.contains("inbox")); assertFalse(words.contains("packgrant")); assertFalse(words.contains("admin")); assertFalse(words.contains("activityadmin"));
+        assertTrue(words.contains("menu")); assertTrue(words.contains("history")); assertTrue(words.contains("checkins")); assertTrue(words.contains("inbox")); assertFalse(words.contains("packgrant")); assertFalse(words.contains("admin")); assertFalse(words.contains("activityadmin"));
         var packet = new AvailableCommandsPacket(); packet.commands = new LinkedHashMap<>(); packet.commands.put("reward", data); packet.encode(); assertTrue(packet.getBuffer().length > 0);
     }
 }

@@ -196,6 +196,8 @@ registration:
 campaign:
   title: Rewards
   action: Action
+  rewardHistory: Reward history
+  checkinHistory: Check-in history
   daily: Daily check-in
   activities: Activities
   inbox: Pending rewards
@@ -316,3 +318,11 @@ campaign:
     notStarted: Activity has not started
     ended: Activity has ended
     open: Activity is open
+
+
+entry:
+  description: Daily check-ins, activities and reward claims.
+  menu: '/reward menu Open rewards'
+  help: '/reward help View commands'
+  history: '/reward history View reward history'
+  checkins: '/reward checkins View check-in history'

@@ -88,20 +88,39 @@ final class Campaigns implements AutoCloseable {
         });
     }
     void home(Player player) {
-        boolean adminOnly = !player.hasPermission("tokaRewards.use");
-        if (!allowed(player, adminOnly)) return;
-        if (adminOnly) { plugin.bundleWindows().admin(player); return; }
+        if (!allowed(player, false)) return;
         List<Button> buttons = new ArrayList<>();
-        if (!adminOnly) {
             buttons.add(b("daily", () -> plugin.getServer().dispatchCommand(player, "reward status")));
             buttons.add(b("activities", () -> activities(player, false)));
             buttons.add(b("inbox", () -> inbox(player, player.getUniqueId(), false, false)));
+            buttons.add(b("rewardHistory", () -> inbox(player, player.getUniqueId(), false, true)));
+            buttons.add(b("checkinHistory", () -> checkins(player, YearMonth.now(plugin.rewardsService().settings().zone()), 0)));
             var profiles = plugin.getServer().getPluginManager().getPlugin("tokaProfiles");
             if (profiles != null && profiles.isEnabled() && player.hasPermission("tokaProfiles.self") && player.hasPermission("tokaProfiles.title.collection"))
                 buttons.add(b("titles", () -> plugin.getServer().dispatchCommand(player, "profile collection")));
-        }
         if (player.hasPermission("tokaRewards.admin")) buttons.add(b("management", () -> plugin.bundleWindows().admin(player)));
-        buttons.add(b("close", () -> {})); menu(player, adminOnly, t("title"), "", buttons);
+        buttons.add(b("close", () -> {})); menu(player, false, t("title"), "", buttons);
+    }
+    private void checkins(Player player, YearMonth month, int requestedPage) {
+        if (!allowed(player, false)) return;
+        finish(player, false, plugin.rewardsService().checkins(player.getUniqueId(), month), rows -> {
+            int pages = Math.max(1, (rows.size() + 7) / 8), current = Math.max(0, Math.min(requestedPage, pages - 1));
+            List<Button> buttons = new ArrayList<>();
+            buttons.add(b("back", () -> home(player)));
+            if (month.isAfter(YearMonth.of(1970, 1)))
+                buttons.add(new Button(t("previous") + " " + month.minusMonths(1), "textures/ui/arrow_left", () -> checkins(player, month.minusMonths(1), 0)));
+            if (month.isBefore(YearMonth.now(plugin.rewardsService().settings().zone())))
+                buttons.add(new Button(t("next") + " " + month.plusMonths(1), "textures/ui/arrow_right", () -> checkins(player, month.plusMonths(1), 0)));
+            for (var row : rows.subList(current * 8, Math.min(rows.size(), (current + 1) * 8))) {
+                String state = t("state." + (row.state().equals("PAID") ? "DONE" : "WAIT"));
+                buttons.add(new Button(row.date() + "\n" + row.amount() + " " + row.currency() + " · " + state,
+                        "textures/items/book_written", () -> checkins(player, month, current)));
+            }
+            if (current > 0) buttons.add(b("previous", () -> checkins(player, month, current - 1)));
+            if (current + 1 < pages) buttons.add(b("next", () -> checkins(player, month, current + 1)));
+            menu(player, false, t("checkinHistory") + " " + month + " " + (current + 1) + "/" + pages,
+                    rows.isEmpty() ? t("empty") : "", buttons);
+        });
     }
     private String summary(Catalog.Pack pack) {
         StringJoiner lines = new StringJoiner("\n");
@@ -406,10 +425,10 @@ final class Campaigns implements AutoCloseable {
         }, () -> activities(player, true));
     }
     boolean command(CommandSender sender, String[] args) {
-        if (args.length == 0 && sender instanceof Player player) { home(player); return true; }
+
         if (args.length == 0) return false;
         String action = args[0].toLowerCase(Locale.ROOT);
-        if (!Set.of("activities", "activity", "inbox", "claimpack", "packgrant", "packitem", "review").contains(action)) return false;
+        if (!Set.of("menu", "history", "checkins", "activities", "activity", "inbox", "claimpack", "packgrant", "packitem", "review").contains(action)) return false;
         boolean admin = Set.of("packgrant", "packitem", "review").contains(action);
         if (!allowed(sender, admin)) return true;
         try {
@@ -425,6 +444,9 @@ final class Campaigns implements AutoCloseable {
                 capture(player, held, Catalog.id(args[1]), args.length == 3 ? Integer.parseInt(args[2]) : held.getCount(), held.getName()); return true;
             }
             switch (action) {
+                case "menu" -> { if (args.length != 1) throw new IllegalArgumentException(); home(player); }
+                case "history" -> { if (args.length != 1) throw new IllegalArgumentException(); inbox(player, player.getUniqueId(), false, true); }
+                case "checkins" -> { if (args.length != 1) throw new IllegalArgumentException(); checkins(player, YearMonth.now(plugin.rewardsService().settings().zone()), 0); }
                 case "activities" -> activities(player, false);
                 case "activity" -> { if (args.length != 2) throw new IllegalArgumentException(); activity(player, args[1], false); }
                 case "inbox" -> inbox(player, player.getUniqueId(), false, false);
