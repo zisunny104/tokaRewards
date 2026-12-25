@@ -44,6 +44,31 @@ public final class RewardsService implements AutoCloseable {
 
     public record Checkin(LocalDate date, String state, String currency, long amount, int streak) {}
 
+    public record Streak(String name, long streak, long total) {}
+    /** Check-ins per day for the last days (newest first) and the longest streaks that are still unbroken. */
+    public record Statistics(Map<LocalDate, Integer> daily, List<Streak> streaks) {}
+
+    public CompletableFuture<Statistics> statistics(int days, int top) {
+        return work(() -> {
+            LocalDate today = LocalDate.now(clock.withZone(settings.zone()));
+            Map<LocalDate, Integer> daily = new LinkedHashMap<>();
+            for (int back = 0; back < days; back++) daily.put(today.minusDays(back), 0);
+            List<Streak> streaks = new ArrayList<>();
+            for (var entry : store.snapshot().entrySet()) {
+                JsonObject row = entry.getValue();
+                if (entry.getKey().startsWith("p-") && row.has("lastDay")) {
+                    String last = row.get("lastDay").getAsString();
+                    if (!last.isEmpty() && !LocalDate.parse(last).isBefore(today.minusDays(1)) && !row.get("name").getAsString().isEmpty())
+                        streaks.add(new Streak(row.get("name").getAsString(), row.get("streak").getAsLong(), row.get("total").getAsLong()));
+                } else if (row.has("namespace") && "daily".equals(row.get("namespace").getAsString())) {
+                    daily.computeIfPresent(LocalDate.parse(row.get("operation").getAsString().substring("daily:".length())), (date, count) -> count + 1);
+                }
+            }
+            streaks.sort(Comparator.comparingLong(Streak::streak).thenComparingLong(Streak::total).reversed().thenComparing(Streak::name));
+            return new Statistics(Collections.unmodifiableMap(daily), List.copyOf(streaks.subList(0, Math.min(top, streaks.size()))));
+        });
+    }
+
     public CompletableFuture<List<Checkin>> checkins(UUID player, YearMonth month) {
         return work(() -> {
             YearMonth current = YearMonth.now(clock.withZone(settings.zone()));
@@ -177,6 +202,33 @@ public final class RewardsService implements AutoCloseable {
     }
 
     /** General profile upsert API, empty-or-equal only; callers transform their own source formats. */
+    /**
+     * Adds sign-ins recorded elsewhere to existing totals, once per id. The file is {"id": "...", "totals": {"uuid": count}}.
+     * Players without a profile are skipped. Completes with the number of profiles changed, 0 when the id was applied before.
+     */
+    public CompletableFuture<Integer> addTotals(String json) {
+        return work(() -> {
+            JsonObject request = JsonParser.parseString(json).getAsJsonObject();
+            String marker = "added-" + request.get("id").getAsString();
+            if (store.load(marker).isPresent()) return 0;
+            Map<String, JsonObject> batch = new LinkedHashMap<>();
+            for (var entry : request.getAsJsonObject("totals").entrySet()) {
+                long add = entry.getValue().getAsLong();
+                if (add <= 0) throw new IllegalArgumentException("Sign-in count must be positive");
+                String key = profileKey(UUID.fromString(entry.getKey()));
+                Optional<JsonObject> present = store.load(key);
+                if (present.isEmpty()) continue;
+                JsonObject profile = present.get().deepCopy();
+                profile.addProperty("total", Math.addExact(profile.get("total").getAsLong(), add));
+                batch.put(key, profile);
+            }
+            int changed = batch.size();
+            JsonObject done = new JsonObject(); done.addProperty("profiles", changed);
+            batch.put(marker, done);
+            store.saveAll(batch); profiles.clear(); return changed;
+        });
+    }
+
     public CompletableFuture<Integer> importProfiles(String json) {
         return work(() -> {
             if (settings.dailyEnabled()) throw new IllegalStateException("Disable daily rewards before importing profiles");

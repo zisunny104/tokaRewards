@@ -122,6 +122,7 @@ ui:
       bad: "§c命名空間、領獎 ID、貨幣只能用英數與 _.:-，金額必須是 1 以上的整數"
       content: "對象：${0}\n命名空間：${1}\n領獎 ID：${2}\n貨幣：${3}\n金額：${4}"
 log:
+  totalsAdded: '§b已把舊簽到次數加到 §a${0}§b 位玩家'
   ready: '§b獎勵系統就緒：儲存格式 §a${0}'
   failed: '§c獎勵資料處理失敗：§a${0}'
   config: '§e設定無效，保留上一份有效設定：§a${0}'
@@ -129,6 +130,11 @@ status:
   "on": 開啟
   "off": 關閉
 plan:
+  today: '今日簽到人數'
+  column:
+    date: '日期'
+    count: '簽到人數'
+    player: '玩家'
   streak: 連續簽到天數
   total: 累計簽到次數
   lastDay: 最後簽到日期

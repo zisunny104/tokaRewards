@@ -1,5 +1,9 @@
 package dev.toka.rewards;
 
+import java.nio.file.StandardCopyOption;
+import java.nio.file.Path;
+import java.nio.file.Files;
+import java.io.IOException;
 import cn.nukkit.Player;
 import cn.nukkit.command.*;
 import cn.nukkit.command.data.CommandParameter;
@@ -45,6 +49,19 @@ public final class Main extends PluginBase implements Listener {
     }
     void refreshBundleCommands() { for(var player:getServer().getOnlinePlayers().values())player.sendCommandData(); }
 
+    /** import-totals.json in the data folder is applied once, then renamed; see {@link RewardsService#addTotals}. */
+    private void addTotalsFile() {
+        Path file = getDataFolder().toPath().resolve("import-totals.json");
+        if (!Files.exists(file)) return;
+        try {
+            service.addTotals(Files.readString(file)).thenAccept(changed -> {
+                getLogger().info(text("log.totalsAdded", changed));
+                try { Files.move(file, file.resolveSibling("import-totals.done.json"), StandardCopyOption.REPLACE_EXISTING); }
+                catch (IOException error) { getLogger().warning(text("log.failed", error.getClass().getSimpleName())); }
+            });
+        } catch (IOException error) { getLogger().warning(text("log.failed", error.getClass().getSimpleName())); }
+    }
+
     @Override public void onEnable() {
         saveDefaultConfig();
         messages = new Messages(getClass().getClassLoader(), getDataFolder().toPath(), getConfig().getString("language"), getLogger()::warning);
@@ -65,9 +82,10 @@ public final class Main extends PluginBase implements Listener {
             service = new RewardsService(DocumentStore.open(new StoreConfig(backend,
                     getDataFolder().toPath().resolve("storage").resolve(backend.name().toLowerCase(Locale.ROOT)), 1)),
                     settings, Clock.systemUTC(), Payments::deposit, error -> { if (warned.first(error.getClass().getName() + ":" + error.getMessage())) getLogger().error(text("log.failed", error.getClass().getSimpleName()), error); });
+            addTotalsFile();
             getServer().getPluginManager().registerEvents(this, this);
             planControl = new dev.toka.rewards.plan.PlanControl(this, () -> { closePlan(); attachPlan(); },
-                    () -> Set.of("streak","total","last-day","automatic","pending"),
+                    () -> Set.of("streak","total","last-day","automatic","pending","daily","ranking"),
                     (key,args) -> text(key,args), "reward");
             windows = new Windows(this);
             initCampaigns();
@@ -334,7 +352,7 @@ public final class Main extends PluginBase implements Listener {
         warned.clear();
         RewardSettings next = RewardSettings.parse(getConfig().getAll());
         seconds("maintenance.retry-seconds");seconds("plan.refresh-seconds");
-        dev.toka.rewards.plan.PlanControl.parse(getConfig().getAll(),Set.of("streak","total","last-day","automatic","pending"));
+        dev.toka.rewards.plan.PlanControl.parse(getConfig().getAll(),Set.of("streak","total","last-day","automatic","pending","daily","ranking"));
         if (Backend.valueOf(getConfig().getString("storage.backend").toUpperCase(Locale.ROOT)) != backend) throw new IllegalArgumentException(text("err.backend"));
         VoteClient replacement = new VoteClient(VoteClient.Settings.parse(getConfig().getAll()),Clock.systemUTC());
         votes.close(); votes = replacement; service.settings(next);
@@ -369,6 +387,7 @@ public final class Main extends PluginBase implements Listener {
     private void publishPlan() {
         Object target=plan;if(target==null)return;
         for(Player player:getServer().getOnlinePlayers().values())publishPlanPlayer(player.getUniqueId());
+        service.statistics(14,10).thenAccept(value->{try{target.getClass().getMethod("publishStatistics",dev.toka.rewards.core.RewardsService.Statistics.class).invoke(target,value);}catch(Exception ignored){}});
         service.pendingCount().thenAccept(count->{try{target.getClass().getMethod("publishPending",int.class).invoke(target,count);}catch(Exception ignored){}});
     }
     private void publishPlanPlayer(UUID uuid) { service.profile(uuid).thenAccept(profile->publish(uuid,profile)); }

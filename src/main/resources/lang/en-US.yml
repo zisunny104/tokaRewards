@@ -116,6 +116,7 @@ ui:
       bad: "§cNamespace, claim id and currency may only use letters, digits and _.:-; the amount must be a whole number of 1 or more"
       content: "To: ${0}\nNamespace: ${1}\nClaim id: ${2}\nCurrency: ${3}\nAmount: ${4}"
 log:
+  totalsAdded: '§bAdded earlier sign-ins to §a${0}§b players'
   ready: '§bRewards ready: storage format §a${0}'
   failed: '§cProcessing reward data failed: §a${0}'
   config: '§eInvalid setting, keeping the last valid one: §a${0}'
@@ -123,6 +124,11 @@ status:
   "on": "on"
   "off": "off"
 plan:
+  today: 'Check-ins today'
+  column:
+    date: 'Date'
+    count: 'Check-ins'
+    player: 'Player'
   streak: Check-in streak
   total: Total check-ins
   lastDay: Last check-in date
