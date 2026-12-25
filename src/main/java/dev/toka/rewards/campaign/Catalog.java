@@ -11,10 +11,12 @@ public record Catalog(Map<String, Pack> packs, Map<String, Activity> activities)
     public record Pack(String id, Map<String, String> names, List<Entry> rewards) {
         public String name(String language) { return names.getOrDefault(language, names.getOrDefault("zh-TW", id)); }
     }
+    /** @param end null when the activity has no end */
     public record Activity(String id, Map<String, String> names, String pack, boolean enabled, Instant start, Instant end,
                            String permission, String period, int limit, int streak, long checkins) {
         public String name(String language) { return names.getOrDefault(language, names.getOrDefault("zh-TW", id)); }
-        public boolean active(Instant now) { return enabled && !now.isBefore(start) && now.isBefore(end); }
+        public boolean active(Instant now) { return enabled && !now.isBefore(start) && !ended(now); }
+        public boolean ended(Instant now) { return end != null && !now.isBefore(end); }
         public String bucket(Instant now, ZoneId zone) { return period.equals("daily") ? LocalDate.ofInstant(now, zone).toString() : "once"; }
     }
     public Catalog { packs = Map.copyOf(packs); activities = Map.copyOf(activities); }
@@ -77,8 +79,8 @@ public record Catalog(Map<String, Pack> packs, Map<String, Activity> activities)
         map(activityRoot.get("activities")).forEach((key, raw) -> {
             String id = id(key); var row = map(raw); String pack = id(row.get("pack"));
             if (!packs.containsKey(pack)) throw new IllegalArgumentException("Unknown pack: " + pack);
-            Instant start = Instant.parse(text(row.get("start"), 40)), end = Instant.parse(text(row.get("end"), 40));
-            if (!end.isAfter(start)) throw new IllegalArgumentException("End must follow start");
+            Instant start = Instant.parse(text(row.get("start"), 40)), end = Objects.toString(row.get("end"), "").isBlank() ? null : Instant.parse(text(row.get("end"), 40));
+            if (end != null && !end.isAfter(start)) throw new IllegalArgumentException("End must follow start");
             String period = Objects.toString(row.get("period"), "once");
             if (!Set.of("once", "daily").contains(period)) throw new IllegalArgumentException("Invalid period");
             String permission = Objects.toString(row.get("permission"), "");

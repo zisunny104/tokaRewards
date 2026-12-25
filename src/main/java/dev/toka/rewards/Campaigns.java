@@ -136,7 +136,13 @@ final class Campaigns implements AutoCloseable {
                 .forEach(activity -> entries.add(new Button(activity.name(language()) + " [" + activity.id() + "]", () -> activity(player, activity.id(), admin))));
         page(player, admin, t(admin ? "manageActivities" : "activities"), entries.isEmpty() ? t("empty") : "", entries, 0, () -> { if (admin) admin(player); else home(player); });
     }
-    private void activity(Player player, String id, boolean admin) {
+    /** Whether the activity can be claimed from now, leaving out how often and the check-ins: those need the storage. */
+    boolean open(Player player, String id) {
+        var activity = catalog.catalog().activities().get(id);
+        return player.hasPermission("tokaRewards.use") && activity != null && may(player, activity) && activity.active(Instant.now());
+    }
+    boolean exists(String id) { return catalog.catalog().activities().containsKey(id); }
+    void activity(Player player, String id, boolean admin) {
         if (!allowed(player, admin)) return;
         var activity = catalog.catalog().activities().get(id);
         if (activity == null || (!admin && (!activity.enabled() || !may(player, activity)))) { player.sendMessage(t("unavailable")); activities(player, admin); return; }
@@ -154,8 +160,8 @@ final class Campaigns implements AutoCloseable {
     private void renderActivity(Player player, Catalog.Activity activity, boolean admin, int used, long streak, long total) {
         String id = activity.id();
         var pack = catalog.catalog().packs().get(activity.pack());
-        String body = t("activityBody", activity.id(), activity.start(), activity.end(), t("period." + activity.period()), activity.limit(), activity.streak(), activity.checkins()) + "\n\n" + t("packCount",pack.rewards().size());
-        String activityState=!activity.enabled()?"disabled":Instant.now().isBefore(activity.start())?"notStarted":!Instant.now().isBefore(activity.end())?"ended":"open";
+        String body = t("activityBody", activity.id(), activity.start(), activity.end() == null ? t("noEnd") : activity.end(), t("period." + activity.period()), activity.limit(), activity.streak(), activity.checkins()) + "\n\n" + t("packCount",pack.rewards().size());
+        String activityState=!activity.enabled()?"disabled":Instant.now().isBefore(activity.start())?"notStarted":activity.ended(Instant.now())?"ended":"open";
         body+="\n"+t("activityState."+activityState);
         List<Button> buttons = new ArrayList<>(); buttons.add(b("back", () -> activities(player, admin)));
         buttons.add(b("preview",()->previewPack(player,pack,admin,()->activity(player,id,admin))));
@@ -173,11 +179,16 @@ final class Campaigns implements AutoCloseable {
         for(var reward:pack.rewards())entries.add(new Button(entryLabel(reward),entryIcon(reward),()->menu(player,admin,t("entries"),entryLabel(reward),List.of(b("back",()->previewPack(player,pack,admin,back))))));
         page(player,admin,pack.name(language()),t("packCount",pack.rewards().size()),entries,0,back);
     }
-    private void claim(Player player, String id) {
+    /** Asks for confirmation and gives the reward; says why when it cannot be claimed. */
+    void claim(Player player, String id) {
         if (!allowed(player, false)) return;
-        finish(player, false, plugin.rewardsService().profile(player.getUniqueId()), profile -> {
-            var activity = catalog.catalog().activities().get(id);
-            if (activity == null || !may(player, activity) || !activity.active(Instant.now())) { player.sendMessage(t("unavailable")); return; }
+        if (!open(player, id)) { player.sendMessage(t("unavailable")); return; }
+        var activity = catalog.catalog().activities().get(id);
+        var progress = plugin.rewardsService().profile(player.getUniqueId()).thenCombine(service.used(player.getUniqueId(), activity, plugin.rewardsService().settings().zone()), Map::entry);
+        finish(player, false, progress, result -> {
+            if (!Objects.equals(activity, catalog.catalog().activities().get(id))) { player.sendMessage(t("changed")); return; }
+            var profile = result.getKey();
+            if (result.getValue() >= activity.limit() || currentStreak(profile) < activity.streak() || profile.get("total").getAsLong() < activity.checkins()) { player.sendMessage(t("requirements")); return; }
             var reviewedPack = catalog.catalog().packs().get(activity.pack());
             confirm(player, false, summary(reviewedPack), () -> {
                 var current = catalog.catalog().activities().get(id);
@@ -392,7 +403,7 @@ final class Campaigns implements AutoCloseable {
         form.addElement(new ElementDropdown(t("pack"), packIds, expected == null ? 0 : Math.max(0, packIds.indexOf(expected.pack()))));
         form.addElement(new ElementToggle(t("enabled"), expected != null && expected.enabled()));
         form.addElement(new ElementInput(t("start"), "2027-01-01T00:00:00Z", expected == null ? Instant.now().toString() : expected.start().toString()));
-        form.addElement(new ElementInput(t("end"), "2027-02-01T00:00:00Z", expected == null ? Instant.now().plusSeconds(604800).toString() : expected.end().toString()));
+        form.addElement(new ElementInput(t("end"), "2027-02-01T00:00:00Z", expected == null ? Instant.now().plusSeconds(604800).toString() : expected.end() == null ? "" : expected.end().toString()));
         form.addElement(new ElementDropdown(t("periodLabel"), List.of(t("period.once"), t("period.daily")), expected != null && expected.period().equals("daily") ? 1 : 0));
         form.addElement(new ElementInput(t("limit"), "1", expected == null ? "1" : String.valueOf(expected.limit())));
         form.addElement(new ElementInput(t("permission"), "", expected == null ? "" : expected.permission()));

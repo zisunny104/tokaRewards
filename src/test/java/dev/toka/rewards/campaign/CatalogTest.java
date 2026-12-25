@@ -20,4 +20,21 @@ public class CatalogTest {
         @SuppressWarnings("unchecked") var activity = (Map<String,Object>) activities.get("welcome"); activity.put("limit", 0);
         try { Catalog.parse(resource("packs.yml"), root); fail(); } catch (IllegalArgumentException expected) {}
     }
+    @Test public void anActivityWithoutAnEndStaysOpen() {
+        var root = resource("activities.yml");
+        @SuppressWarnings("unchecked") var activities = (Map<String,Object>) root.get("activities");
+        @SuppressWarnings("unchecked") var activity = (Map<String,Object>) activities.get("welcome"); activity.put("enabled", true);
+        var start = java.time.Instant.parse("2027-01-01T00:00:00Z"); var late = java.time.Instant.parse("2999-01-01T00:00:00Z");
+        var limited = Catalog.parse(resource("packs.yml"), root).activities().get("welcome");
+        assertTrue(limited.active(start)); assertFalse(limited.active(limited.end())); assertTrue(limited.ended(late));
+        activity.put("end", "");
+        var blank = Catalog.parse(resource("packs.yml"), root).activities().get("welcome");
+        activity.remove("end");
+        assertEquals(blank, Catalog.parse(resource("packs.yml"), root).activities().get("welcome"));
+        assertNull(blank.end()); assertTrue(blank.active(late)); assertFalse(blank.ended(late)); assertFalse(blank.active(start.minusSeconds(1)));
+        for (String wrong : List.of("never", "2026-01-01T00:00:00Z")) {
+            activity.put("end", wrong);
+            try { Catalog.parse(resource("packs.yml"), root); fail(wrong); } catch (RuntimeException expected) {}
+        }
+    }
 }

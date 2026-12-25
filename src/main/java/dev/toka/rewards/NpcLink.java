@@ -1,0 +1,68 @@
+package dev.toka.rewards;
+
+import cn.nukkit.Player;
+import cn.nukkit.event.EventHandler;
+import cn.nukkit.event.Listener;
+import cn.nukkit.event.plugin.PluginEnableEvent;
+import cn.nukkit.plugin.Plugin;
+
+import java.util.Map;
+import java.util.function.BiPredicate;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+/** Offers rewards to the roles of tokaNPC, reached by reflection; without tokaNPC nothing happens. */
+final class NpcLink implements Listener {
+    private static final String NPC = "tokaNPC", ACTIVITY = "activity";
+    private final Main plugin;
+    private final Supplier<Campaigns> campaigns;
+
+    NpcLink(Main plugin, Supplier<Campaigns> campaigns) {
+        this.plugin = plugin;
+        this.campaigns = campaigns;
+    }
+
+    /** tokaNPC may start after this plugin; it drops the actions itself when this one stops. */
+    @EventHandler public void onPluginEnable(PluginEnableEvent event) {
+        if (event.getPlugin().getName().equals(NPC)) plugin.getServer().getScheduler().scheduleTask(plugin, this::register);
+    }
+
+    void register() {
+        Plugin npc = plugin.getServer().getPluginManager().getPlugin(NPC);
+        if (npc == null || !npc.isEnabled()) return;
+        try {
+            register(Class.forName("dev.toka.npc.Main", true, npc.getClass().getClassLoader()));
+        } catch (ReflectiveOperationException | LinkageError error) {
+            Throwable cause = error.getCause() == null ? error : error.getCause();
+            plugin.getLogger().warning(NPC + ": " + cause);
+        }
+    }
+
+    void register(Class<?> api) throws ReflectiveOperationException {
+        String[] activity = {ACTIVITY};
+        BiPredicate<Player, Map<String, String>> open = (player, args) -> campaigns.get() != null && campaigns.get().open(player, args.get(ACTIVITY));
+        offer(api, "claim", activity, open, (player, args) -> {
+            campaigns.get().claim(player, args.get(ACTIVITY));
+            return true;
+        });
+        offer(api, "activity", activity, open, (player, args) -> {
+            campaigns.get().activity(player, args.get(ACTIVITY), false);
+            return true;
+        });
+        offer(api, "menu", new String[0], (player, args) -> campaigns.get() != null && player.hasPermission("tokaRewards.use"), (player, args) -> {
+            campaigns.get().home(player);
+            return true;
+        });
+        Function<Map<String, String>, String> known = args -> campaigns.get() == null || campaigns.get().exists(args.get(ACTIVITY)) ? null
+                : plugin.campaignText("campaign.npc.unknown", args.get(ACTIVITY));
+        var check = api.getMethod("registerActionCheck", Plugin.class, String.class, Function.class);
+        for (String id : new String[]{"claim", "activity"}) check.invoke(null, plugin, "rewards." + id, known);
+    }
+
+    private void offer(Class<?> api, String id, String[] required, BiPredicate<Player, Map<String, String>> available,
+                       BiPredicate<Player, Map<String, String>> run) throws ReflectiveOperationException {
+        api.getMethod("registerAction", Plugin.class, String.class, String.class, String.class, String[].class, String[].class, BiPredicate.class, BiPredicate.class)
+                .invoke(null, plugin, "rewards." + id, plugin.campaignText("campaign.npc." + id + ".name"), plugin.campaignText("campaign.npc." + id + ".text"),
+                        required, new String[0], available, run);
+    }
+}

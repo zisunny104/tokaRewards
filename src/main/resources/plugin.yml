@@ -1,9 +1,9 @@
 name: tokaRewards
 main: dev.toka.rewards.Main
-version: "0.4.2"
+version: "0.4.3"
 api: ["1.0.0"]
 author: zisunny104
-softdepend: [tokaEconomy, tokaProfiles, Plan]
+softdepend: [tokaEconomy, tokaProfiles, Plan, tokaNPC]
 permissions:
   tokaRewards.use:
     description: "使用簽到、活動與自己的待領獎勵"

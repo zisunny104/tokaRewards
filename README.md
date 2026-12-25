@@ -102,6 +102,7 @@ Main 提供 importProfilesJson、profileJson、grant、grantPack、planStatusJso
 | tokaAnchor | 挖礦獎勵判斷是否閒置 |
 | tokaDisplay | 頂端訊息 |
 | tokaEconomy | 獎勵入帳（沒有時保留待領） |
+| tokaNPC | 由角色領取活動獎勵、開啟獎勵選單 |
 | tokaProfiles | 贊助紀錄與稱號收藏；稱號獎勵需 0.6.0 以上 |
 | tokaRegions | 挖礦獎勵判斷所在區域 |
 | Plan | 統計展示 |

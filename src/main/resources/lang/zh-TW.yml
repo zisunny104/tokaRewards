@@ -287,7 +287,13 @@ campaign:
   nameEn: 英文名稱
   enabled: 開放活動
   start: 開始時間
-  end: 結束時間
+  end: 結束時間（留空為無限期）
+  noEnd: 無限期
+  npc:
+    claim: {name: 領取活動獎勵, text: 確認後領取指定活動的獎勵}
+    activity: {name: 查看活動, text: 開啟指定活動的內容與進度}
+    menu: {name: 獎勵選單, text: 開啟獎勵首頁}
+    unknown: '沒有活動 ${0}'
   periodLabel: 領取週期
   limit: 每人每期次數 1–1000
   permission: 額外權限

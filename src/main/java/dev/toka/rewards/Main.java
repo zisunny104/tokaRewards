@@ -71,6 +71,9 @@ public final class Main extends PluginBase implements Listener {
                     (key,args) -> text(key,args), "reward");
             windows = new Windows(this);
             initCampaigns();
+            var npcs = new NpcLink(this, () -> campaigns);
+            npcs.register();
+            getServer().getPluginManager().registerEvents(npcs, this);
             ore = new Ore(this);
             ore.load();
             getServer().getPluginManager().registerEvents(ore, this);
