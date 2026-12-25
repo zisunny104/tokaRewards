@@ -313,7 +313,7 @@ final class Campaigns implements AutoCloseable {
     private String entryLabel(Catalog.Entry entry) {
         String name=entry.name();
         if(name.isEmpty() && entry.type().equals("item"))try{name=BundleDelivery.item(entry).getName();}catch(RuntimeException ignored){}
-        return t("type."+entry.type())+" "+(name.isEmpty()?entry.id():displayName(name)+" ["+entry.id()+"]")+(entry.type().equals("title")?"":" × "+entry.amount());
+        return t("type."+entry.type())+" "+(name.isEmpty()?entry.id():displayName(name)+" ["+entry.id()+"]")+(entry.type().equals("title")?"":" × "+entry.quantity());
     }
     static String displayName(String value) {
         String name=value.replaceAll("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]","");
@@ -335,10 +335,10 @@ final class Campaigns implements AutoCloseable {
         menu(player,true,t("entries"),entryLabel(entry),buttons);
     }
     private void quantity(Player player,Catalog.Pack expected,int index) {
-        var entry=expected.rewards().get(index);var form=new FormWindowCustom(t("quantity"));form.addElement(new ElementInput(t(entry.type().equals("item")?"itemCount":"amount"),"",String.valueOf(entry.amount())));
+        var entry=expected.rewards().get(index);var form=new FormWindowCustom(t("quantity"));form.addElement(new ElementInput(t(entry.type().equals("item")?"itemRange":"amount"),"",entry.quantity()));
         custom(player,true,form,response->{
-            try{long count=Long.parseLong(input(response,0));if(count<1 ||(entry.type().equals("item")&&count>4096))throw new IllegalArgumentException();
-                confirm(player,true,entryLabel(entry)+"\n→ "+count,()->finish(player,true,service.work(()->{catalog.updateEntry(expected.id(),expected,index,count);return null;}),done->{plugin.getLogger().info(t("auditEntry",player.getName(),expected.id(),index+1));entries(player,expected.id());}),()->quantity(player,expected,index));
+            try{long[] range=entry.type().equals("item")?Catalog.range(input(response,0)):new long[]{Long.parseLong(input(response,0)),0};long count=range[0],max=range[1];if(count<1)throw new IllegalArgumentException();
+                confirm(player,true,entryLabel(entry)+"\n→ "+(max>0?count+"-"+max:String.valueOf(count)),()->finish(player,true,service.work(()->{catalog.updateEntry(expected.id(),expected,index,count,max);return null;}),done->{plugin.getLogger().info(t("auditEntry",player.getName(),expected.id(),index+1));entries(player,expected.id());}),()->quantity(player,expected,index));
             }catch(RuntimeException error){player.sendMessage(t("invalid"));quantity(player,expected,index);}
         },()->entry(player,expected,index));
     }

@@ -4,8 +4,16 @@ import java.time.*;
 import java.util.*;
 
 public record Catalog(Map<String, Pack> packs, Map<String, Activity> activities) {
-    public record Entry(String type, String id, long amount, int damage, String name, List<String> lore, String nbt) {
+    /** @param countMax above amount for an item given in a random quantity from amount to countMax; otherwise 0 */
+    public record Entry(String type, String id, long amount, int damage, String name, List<String> lore, String nbt, long countMax) {
         public Entry { nbt = nbt == null ? "" : nbt; lore = List.copyOf(lore); }
+        public Entry(String type, String id, long amount, int damage, String name, List<String> lore, String nbt) { this(type,id,amount,damage,name,lore,nbt,0); }
+        public String quantity() { return countMax > amount ? amount + "-" + countMax : String.valueOf(amount); }
+        /** The quantity of one delivery. The same operation always gets the same number, so retrying cannot reroll it. */
+        public long amountFor(String operation) {
+            if (countMax <= amount) return amount;
+            return amount + new SplittableRandom(UUID.nameUUIDFromBytes(operation.getBytes(java.nio.charset.StandardCharsets.UTF_8)).getMostSignificantBits()).nextLong(countMax - amount + 1);
+        }
         public Entry(String type, String id, long amount, int damage, String name, List<String> lore) { this(type,id,amount,damage,name,lore,""); }
     }
     public record Pack(String id, Map<String, String> names, List<Entry> rewards) {
@@ -31,6 +39,13 @@ public record Catalog(Map<String, Pack> packs, Map<String, Activity> activities)
     private static long number(Object value, long min, long max) {
         long n = new java.math.BigDecimal(String.valueOf(value)).longValueExact();
         if (n < min || n > max) throw new IllegalArgumentException("Number out of range"); return n;
+    }
+    /** "4" or "3-6" for an item: {lowest, highest or 0}. */
+    public static long[] range(String value) {
+        String[] parts = value.strip().split("\\s*-\\s*", -1);
+        if (parts.length > 2) throw new IllegalArgumentException("Invalid quantity");
+        long low = number(parts[0], 1, 4096), high = parts.length == 2 ? number(parts[1], low, 4096) : low;
+        return new long[]{low, high > low ? high : 0};
     }
     private static String text(Object value, int max) {
         if (!(value instanceof String s) || s.isBlank() || s.length() > max || s.chars().anyMatch(Character::isISOControl)) throw new IllegalArgumentException("Invalid text"); return s;
@@ -61,8 +76,10 @@ public record Catalog(Map<String, Pack> packs, Map<String, Activity> activities)
                     }
                     String nbt = e.containsKey("nbt") ? text(e.get("nbt"), 87384) : "";
                     if (!nbt.isEmpty() && Base64.getDecoder().decode(nbt).length > 65536) throw new IllegalArgumentException("Item NBT too large");
-                    rewards.add(new Entry(type, item, number(e.get("count"), 1, 4096), (int) number(e.containsKey("damage") ? e.get("damage") : 0, 0, 32767),
-                            e.containsKey("name") ? text(e.get("name"), 255) : "", List.copyOf(lore), nbt));
+                    long count = number(e.get("count"), 1, 4096);
+                    long max = e.containsKey("count-max") ? number(e.get("count-max"), count, 4096) : 0;
+                    rewards.add(new Entry(type, item, count, (int) number(e.containsKey("damage") ? e.get("damage") : 0, 0, 32767),
+                            e.containsKey("name") ? text(e.get("name"), 255) : "", List.copyOf(lore), nbt, max > count ? max : 0));
                 } else if (type.equals("title")) {
                     String title = id(e.get("id")); if (title.equals("none")) throw new IllegalArgumentException("Reserved title ID");
                     rewards.add(new Entry(type, title, 1, 0, text(e.get("name"), 255), List.of()));

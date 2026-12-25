@@ -37,4 +37,18 @@ public class CatalogTest {
             try { Catalog.parse(resource("packs.yml"), root); fail(wrong); } catch (RuntimeException expected) {}
         }
     }
+    @org.junit.Test public void aRandomItemQuantityStaysInRangeAndDoesNotRerollOnRetry() {
+        var entry = new Catalog.Entry("item", "297", 3, 0, "", java.util.List.of(), "", 6);
+        var seen = new java.util.TreeSet<Long>();
+        for (int i = 0; i < 200; i++) {
+            long count = entry.amountFor("claim-" + i + "-0");
+            seen.add(count);
+            org.junit.Assert.assertEquals(count, entry.amountFor("claim-" + i + "-0"));
+        }
+        org.junit.Assert.assertEquals(java.util.List.of(3L, 4L, 5L, 6L), java.util.List.copyOf(seen));
+        org.junit.Assert.assertEquals("3-6", entry.quantity());
+        org.junit.Assert.assertArrayEquals(new long[]{3, 6}, Catalog.range(" 3 - 6 "));
+        org.junit.Assert.assertArrayEquals(new long[]{4, 0}, Catalog.range("4"));
+        org.junit.Assert.assertThrows(IllegalArgumentException.class, () -> Catalog.range("6-3"));
+    }
 }

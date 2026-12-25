@@ -55,7 +55,7 @@ public final class CatalogStore {
         if (pack.get("rewards") instanceof List<?> old) rewards.addAll(old);
         Map<String,Object> entry = new LinkedHashMap<>(); entry.put("type", reward.type());
         switch (reward.type()) {
-            case "item" -> { entry.put("item", reward.id()); entry.put("count", reward.amount()); entry.put("damage", reward.damage()); }
+            case "item" -> { entry.put("item", reward.id()); entry.put("count", reward.amount()); if (reward.countMax() > 0) entry.put("count-max", reward.countMax()); entry.put("damage", reward.damage()); }
             case "currency" -> { entry.put("currency", reward.id()); entry.put("amount", reward.amount()); }
             case "title" -> entry.put("id", reward.id());
             default -> throw new IllegalArgumentException("Unknown reward type");
@@ -76,6 +76,10 @@ public final class CatalogStore {
         var next = Catalog.parse(root, read(activitiesFile)); validate.accept(next); file.set("packs", packs); write(file, packsFile); catalog = next;
     }
     public synchronized void updateEntry(String id, Catalog.Pack expected, int index, Long quantity) {
+        updateEntry(id, expected, index, quantity, 0);
+    }
+    /** @param countMax the top of a random item quantity, or 0 for a fixed one */
+    public synchronized void updateEntry(String id, Catalog.Pack expected, int index, Long quantity, long countMax) {
         if (!Objects.equals(catalog.packs().get(id), expected)) throw new IllegalStateException("Pack changed");
         if (!Catalog.parse(read(packsFile), read(activitiesFile)).equals(catalog)) throw new IllegalStateException("Configuration changed");
         var file = new Config(packsFile.toFile(), Config.YAML); Map<String,Object> packs = new LinkedHashMap<>(file.getSection("packs"));
@@ -88,7 +92,8 @@ public final class CatalogStore {
             Map<String,Object> entry = new LinkedHashMap<>(); oldEntry.forEach((key,value)->entry.put(String.valueOf(key),value));
             String type = String.valueOf(entry.get("type"));
             if (!type.equals("currency") && !type.equals("item")) throw new IllegalArgumentException("Title has no quantity");
-            entry.put(type.equals("item") ? "count" : "amount", quantity); rewards.set(index, entry);
+            entry.put(type.equals("item") ? "count" : "amount", quantity); entry.remove("count-max"); if (type.equals("item") && countMax > quantity) entry.put("count-max", countMax);
+            rewards.set(index, entry);
         }
         pack.put("rewards", rewards); packs.put(id, pack); var root = new LinkedHashMap<>(file.getAll()); root.put("packs", packs);
         var next = Catalog.parse(root, read(activitiesFile)); validate.accept(next); file.set("packs", packs); write(file, packsFile); catalog = next;

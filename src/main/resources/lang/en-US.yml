@@ -265,6 +265,7 @@ campaign:
   capture: Create reward from held item
   capturePreview: "Item: ${0} (${1}:${2})\nKeeps name, enchantments, lore and other NBT. Your held item is not consumed."
   newPackName: New pack name (existing packs retain their name)
+  itemRange: Count 1–4096, or a random range such as 3-6
   itemCount: Reward quantity (1–4096)
   holdItem: '§eHold the reward item in your main hand first.'
   captured: '§aItem added to pack ${0}; a new pack is created if this ID does not exist.'

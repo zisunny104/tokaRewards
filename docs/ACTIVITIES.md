@@ -51,7 +51,7 @@ packs:
 | 類型 | 欄位 |
 | --- | --- |
 | currency | `currency` 為 tokaEconomy 貨幣代碼；`amount` 為正整數 |
-| item | `item` 為核心支援的物品識別碼；`count` 為 1–4096；選填 `damage`、`name`、`lore` |
+| item | `item` 為核心支援的物品識別碼；`count` 為 1–4096；選填 `count-max`（不小於 `count`）時，每次領取隨機給 `count` 到 `count-max` 個；管理視窗改數量時可直接填 `3-6`；選填 `damage`、`name`、`lore` |
 | title | `id` 為收藏 ID；`name` 為顯示稱號，可含色碼，最長 255 字元 |
 
 每包最多 64 個項目。空包可編輯，不能發放或用於已開放的活動。ID 為 1–48 字元，以小寫英數開頭，可含 `-`、`_`。稱號 ID `none` 保留作為卸下指令。同一稱號 ID 的文字不可變更；需要新文字時建立新 ID。活動與獎勵包名稱可分別設定 `zh-TW`、`en-US`；自訂物品及稱號文字依設定原樣保存。

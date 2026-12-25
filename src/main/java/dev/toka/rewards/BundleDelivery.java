@@ -75,7 +75,7 @@ final class BundleDelivery implements CampaignService.Delivery {
                     }
                     case "item" -> {
                         if (!plugin.getServer().shouldSavePlayerData()) { result.complete(CampaignService.Outcome.SAVE_DISABLED); return; }
-                        Item item = item(reward); var inventory = player.getInventory();
+                        Item item = item(reward); item.setCount((int) reward.amountFor(operation)); var inventory = player.getInventory();
                         var after = plan(inventory.getContents(), inventory.getSize(), item);
                         if (after == null) { result.complete(CampaignService.Outcome.FULL); return; }
                         inventory.setContents(after);

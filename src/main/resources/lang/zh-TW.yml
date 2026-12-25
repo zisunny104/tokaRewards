@@ -271,6 +271,7 @@ campaign:
   capture: 從手持物品建立獎勵
   capturePreview: "${0}\n物品 ${1}，資料值 ${2}"
   newPackName: 新獎勵包名稱
+  itemRange: 數量 1–4096，或隨機範圍如 3-6
   itemCount: 數量 1–4096
   holdItem: '§e主手需持有物品。'
   captured: '§a已加入獎勵包 ${0}。'
