@@ -5,6 +5,7 @@ import dev.toka.storage.DocumentStore;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.function.Consumer;
 import java.nio.charset.StandardCharsets;
@@ -12,7 +13,11 @@ import java.nio.charset.StandardCharsets;
 /** Durable entitlements. Each component has its own delivery state. */
 public final class CampaignService implements AutoCloseable {
     public enum Outcome { DONE, WAIT, REVIEW, FULL, OFFLINE, NO_PERMISSION, ECONOMY, PROFILES, SAVE_DISABLED }
-    public interface Delivery { CompletableFuture<Outcome> deliver(UUID player, String operation, Catalog.Entry entry); }
+    public interface Delivery {
+        CompletableFuture<Outcome> deliver(UUID player, String operation, Catalog.Entry entry);
+        /** The service closes: what did not start yet ends with WAIT, now and from here on. */
+        default void stop() {}
+    }
     /** Why there is nothing new to take: not open, already taken, check-ins missing, or the last one waits for an administrator. */
     public enum Refusal { CLOSED, USED, UNMET, REVIEW }
     /** @param row the new reward with its key, or null; then refusal says why */
@@ -25,6 +30,9 @@ public final class CampaignService implements AutoCloseable {
     private final Consumer<Throwable> errors;
     private final ThreadPoolExecutor worker;
     private final Set<String> active = ConcurrentHashMap.newKeySet();
+    /** Items whose stored state is REVIEW until their delivery ends. */
+    private final AtomicInteger uncertain = new AtomicInteger();
+    private volatile boolean closing;
     public CampaignService(DocumentStore store, Clock clock, Delivery delivery) {
         this(store,clock,delivery,ignored -> {});
     }
@@ -72,6 +80,11 @@ public final class CampaignService implements AutoCloseable {
     }
     public CompletableFuture<JsonObject> reward(UUID player,String key){return work(()->{var row=load(player,key).deepCopy();row.addProperty("key",key);return row;});}
     public CompletableFuture<Integer> pendingCount(UUID player){return work(()->index(player).getAsJsonArray("pending").size());}
+    /** The rewards a player can still take; one that waits for an administrator is not among them. */
+    public CompletableFuture<Integer> claimableCount(UUID player){return work(()->{
+        int count=0;for(var id:index(player).getAsJsonArray("pending"))if(load(player,id.getAsString()).getAsJsonArray("states").contains(new JsonPrimitive("WAIT")))count++;
+        return count;
+    });}
     public CompletableFuture<Integer> used(UUID player, Catalog.Activity activity, ZoneId zone) {
         return work(() -> store.load("limit-" + player + "-" + activity.id() + "-" + activity.bucket(clock.instant(), zone))
                 .map(row -> row.get("count").getAsInt()).orElse(0));
@@ -160,10 +173,17 @@ public final class CampaignService implements AutoCloseable {
         while (next < states.size() && !states.get(next).getAsString().equals("WAIT")) next++;
         if (next == states.size()) { active.remove(key); answer.complete(row.deepCopy()); return; }
         final int part = next; var entry = pack.rewards().get(part);
-        if (entry.type().equals("item")) {
+        boolean item = entry.type().equals("item");
+        // Counted before closing is read, so close() either sees it or it does not start.
+        if (item) uncertain.incrementAndGet();
+        if (closing) {
+            if (item) uncertain.decrementAndGet();
+            active.remove(key); answer.complete(row.deepCopy()); return;
+        }
+        if (item) {
             states.set(part, new JsonPrimitive("REVIEW"));
             reasons.set(part,new JsonPrimitive("VERIFY"));
-            try { store.save(key, row); } catch (Exception error) { active.remove(key); throw error; }
+            try { store.save(key, row); } catch (Exception error) { uncertain.decrementAndGet(); active.remove(key); throw error; }
         }
         CompletableFuture<Outcome> future;
         try { future = delivery.deliver(player, key + "-" + part, entry); }
@@ -171,7 +191,7 @@ public final class CampaignService implements AutoCloseable {
         future.whenComplete((outcome, failure) -> work(() -> {
             if (failure != null) {
                 // Item delivery may have changed inventory. Leave it for explicit administrator review.
-                if (!entry.type().equals("item")) states.set(part, new JsonPrimitive("WAIT"));
+                if (!item) states.set(part, new JsonPrimitive("WAIT"));
                 reasons.set(part,new JsonPrimitive("ERROR"));
                 errors.accept(failure); commit(player,key,row); step(player,key,row,part+1,answer); return null;
             }
@@ -179,7 +199,7 @@ public final class CampaignService implements AutoCloseable {
             reasons.set(part,new JsonPrimitive(outcome==Outcome.DONE?"":outcome==Outcome.REVIEW?"VERIFY":outcome==Outcome.WAIT?"UNKNOWN":outcome.name()));
             commit(player,key,row);
             step(player, key, row, part + 1, answer); return null;
-        }).whenComplete((ignored, error) -> { if (error != null) { active.remove(key); answer.completeExceptionally(error); } }));
+        }).whenComplete((ignored, error) -> { if (item) uncertain.decrementAndGet(); if (error != null) { active.remove(key); answer.completeExceptionally(error); } }));
     }
     public CompletableFuture<Void> resolve(UUID player, String key, int part, boolean delivered) {
         return work(() -> {
@@ -195,5 +215,10 @@ public final class CampaignService implements AutoCloseable {
         if(!row.has("reasons"))row.add("reasons",new JsonArray());var values=row.getAsJsonArray("reasons");
         while(values.size()<row.getAsJsonArray("states").size())values.add("");return values;
     }
-    @Override public void close() throws Exception { worker.shutdown(); if (!worker.awaitTermination(30, TimeUnit.SECONDS)) throw new IllegalStateException("Campaign writer still running"); store.close(); }
+    /** An item on its way goes back to WAIT first; otherwise a reload or restart would leave it for an administrator. */
+    @Override public void close() throws Exception {
+        closing = true; delivery.stop();
+        for (long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10); uncertain.get() > 0 && System.nanoTime() < end; ) Thread.sleep(2);
+        worker.shutdown(); if (!worker.awaitTermination(30, TimeUnit.SECONDS)) throw new IllegalStateException("Campaign writer still running"); store.close();
+    }
 }

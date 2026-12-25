@@ -27,6 +27,36 @@ public class BundleDeliveryTest {
         assertFalse(BundleDelivery.saved(expected, missing, "claim-one"));
         assertTrue(BundleDelivery.saved(expected, expected, "claim-one"));
     }
+    /** The core gives air a count of 0 in an empty slot and of 1 elsewhere; no normal inventory is without empty slots. */
+    @Test public void emptySlotsDoNotMakeADeliveryUncertain() {
+        cn.nukkit.block.Block.init();
+        var inventory = new cn.nukkit.inventory.PlayerInventory(org.mockito.Mockito.mock(cn.nukkit.entity.EntityHumanType.class));
+        assertTrue(BundleDelivery.holds(Map.of(), 36, inventory::getItem));
+        assertTrue(BundleDelivery.holds(Map.of(3, Item.get(0)), 36, inventory::getItem));
+        Item bread = Item.fromString("minecraft:bread"); bread.setCount(4);
+        inventory.slots.put(0, bread.clone());
+        assertTrue(BundleDelivery.holds(Map.of(0, bread), 36, inventory::getItem));
+        assertFalse(BundleDelivery.holds(Map.of(), 36, inventory::getItem));
+        assertFalse(BundleDelivery.holds(Map.of(0, bread, 1, bread), 36, inventory::getItem));
+        Item fewer = bread.clone(); fewer.setCount(3);
+        assertFalse(BundleDelivery.holds(Map.of(0, fewer), 36, inventory::getItem));
+    }
+    @Test public void whatHasNotBegunWhenThePluginStopsStaysWithThePlayer() throws Exception {
+        var plugin = org.mockito.Mockito.mock(Main.class); var server = org.mockito.Mockito.mock(cn.nukkit.Server.class);
+        var scheduler = org.mockito.Mockito.mock(cn.nukkit.scheduler.ServerScheduler.class); var tasks = new ArrayList<Runnable>();
+        org.mockito.Mockito.when(plugin.isEnabled()).thenReturn(true); org.mockito.Mockito.when(plugin.getServer()).thenReturn(server);
+        org.mockito.Mockito.when(server.getScheduler()).thenReturn(scheduler);
+        org.mockito.Mockito.when(scheduler.scheduleTask(org.mockito.ArgumentMatchers.eq(plugin), org.mockito.ArgumentMatchers.any(Runnable.class))).thenAnswer(call -> { tasks.add(call.getArgument(1)); return null; });
+        var delivery = new BundleDelivery(plugin); var bread = BundleDelivery.capture(Item.fromString("minecraft:bread"), 4);
+        var waiting = delivery.deliver(UUID.randomUUID(), "one", bread);
+        assertFalse(waiting.isDone());
+        delivery.stop();
+        assertEquals(dev.toka.rewards.campaign.CampaignService.Outcome.WAIT, waiting.getNow(null));
+        tasks.getFirst().run(); // too late: it must not give anything any more
+        org.mockito.Mockito.verify(server, org.mockito.Mockito.never()).getPlayer(org.mockito.ArgumentMatchers.any(UUID.class));
+        assertEquals(dev.toka.rewards.campaign.CampaignService.Outcome.WAIT, delivery.deliver(UUID.randomUUID(), "two", bread).getNow(null));
+        assertEquals(1, tasks.size());
+    }
     @Test public void inventoryPlanningMergesCompatibleStacksAndDoesNotMutateOrDropOnFull() {
         Item stone = Item.get(1, 0, 60), reward = Item.get(1, 0, 8);
         Map<Integer, Item> before = Map.of(0, stone);

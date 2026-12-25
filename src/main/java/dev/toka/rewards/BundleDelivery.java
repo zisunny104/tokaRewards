@@ -8,6 +8,9 @@ import java.util.concurrent.*;
 
 final class BundleDelivery implements CampaignService.Delivery {
     private final Main plugin;
+    /** Asked for, but not begun on the server thread. */
+    private final Set<CompletableFuture<CampaignService.Outcome>> queued = ConcurrentHashMap.newKeySet();
+    private volatile boolean stopped;
     BundleDelivery(Main plugin) { this.plugin = plugin; }
 
     static Item item(Catalog.Entry reward) {
@@ -54,10 +57,26 @@ final class BundleDelivery implements CampaignService.Delivery {
         return remaining == 0 ? after : null;
     }
 
+    /** Whether the inventory holds what was planned. An empty slot is empty, whatever count the core gives its air. */
+    static boolean holds(Map<Integer, Item> planned, int size, java.util.function.IntFunction<Item> actual) {
+        for (int slot = 0; slot < size; slot++) {
+            Item expected = planned.get(slot), found = actual.apply(slot);
+            if (expected == null || expected.isNull() ? !found.isNull() : !expected.equalsExact(found)) return false;
+        }
+        return true;
+    }
+
+    @Override public void stop() { stopped = true; for (var one : List.copyOf(queued)) giveUp(one); }
+
+    /** Nothing was handed over yet, so the reward simply stays. */
+    private void giveUp(CompletableFuture<CampaignService.Outcome> one) { if (queued.remove(one)) one.complete(CampaignService.Outcome.WAIT); }
+
     @Override public CompletableFuture<CampaignService.Outcome> deliver(UUID uuid, String operation, Catalog.Entry reward) {
         var result = new CompletableFuture<CampaignService.Outcome>();
-        if (!plugin.isEnabled()) return CompletableFuture.completedFuture(CampaignService.Outcome.WAIT);
-        plugin.getServer().getScheduler().scheduleTask(plugin, () -> {
+        queued.add(result);
+        if (stopped || !plugin.isEnabled()) { giveUp(result); return result; }
+        Runnable task = () -> {
+            if (!queued.remove(result)) return;
             try {
                 if (!plugin.isEnabled()) { result.complete(CampaignService.Outcome.WAIT); return; }
                 Player player = plugin.getServer().getPlayer(uuid).orElse(null);
@@ -79,10 +98,7 @@ final class BundleDelivery implements CampaignService.Delivery {
                         var after = plan(inventory.getContents(), inventory.getSize(), item);
                         if (after == null) { result.complete(CampaignService.Outcome.FULL); return; }
                         inventory.setContents(after);
-                        for (int slot = 0; slot < inventory.getSize(); slot++) {
-                            Item expected = after.getOrDefault(slot, Item.get(0)); Item actual = inventory.getItem(slot);
-                            if (!expected.equalsExact(actual)) { result.complete(CampaignService.Outcome.REVIEW); return; }
-                        }
+                        if (!holds(after, inventory.getSize(), inventory::getItem)) { result.complete(CampaignService.Outcome.REVIEW); return; }
                         player.namedTag.putString("tokaRewardsDelivery", operation);
                         player.save(false);
                         var saved = plugin.getServer().getOfflinePlayerData(uuid, false);
@@ -91,7 +107,9 @@ final class BundleDelivery implements CampaignService.Delivery {
                     default -> result.completeExceptionally(new IllegalArgumentException("Unknown reward type"));
                 }
             } catch (Throwable error) { result.completeExceptionally(error); }
-        });
+        };
+        try { plugin.getServer().getScheduler().scheduleTask(plugin, task); }
+        catch (RuntimeException refused) { giveUp(result); }
         return result;
     }
     static boolean saved(cn.nukkit.nbt.tag.CompoundTag expected, cn.nukkit.nbt.tag.CompoundTag saved, String operation) {

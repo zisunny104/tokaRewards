@@ -488,7 +488,7 @@ final class Campaigns implements AutoCloseable {
     }
     void notifyPending(Player player) {
         if (!allowed(player, false)) return;
-        finish(player, false, service.pendingCount(player.getUniqueId()), count -> {
+        finish(player, false, service.claimableCount(player.getUniqueId()), count -> {
             if (count>0) player.sendMessage(t("received"));
         });
     }

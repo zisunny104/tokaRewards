@@ -66,6 +66,36 @@ public class CampaignServiceTest {
             try { await(service.resolve(player, key, 0, false)); fail(); } catch (ExecutionException expected) {}
         }
     }
+    /** A reload or restart while an item is on its way: nothing was handed over, so the player can take it afterwards. */
+    @Test public void anItemStillOnItsWayWhenTheServiceClosesCanBeTakenLater() throws Exception {
+        for (Backend backend : Backend.values()) {
+            var path = Files.createTempDirectory("reward-close"); UUID player = UUID.randomUUID(); String key;
+            var asked = new CountDownLatch(1); var open = new CompletableFuture<CampaignService.Outcome>();
+            var service = new CampaignService(DocumentStore.open(new StoreConfig(backend, path, 1)), Clock.fixed(NOW, ZoneOffset.UTC), new CampaignService.Delivery() {
+                @Override public CompletableFuture<CampaignService.Outcome> deliver(UUID id, String operation, Catalog.Entry entry) { asked.countDown(); return open; }
+                @Override public void stop() { open.complete(CampaignService.Outcome.WAIT); }
+            });
+            key = await(service.grant(player, new Catalog.Pack("two", Map.of("en-US", "Two"), List.of(pack("item").rewards().getFirst(), pack("item").rewards().getFirst())), "one"));
+            var delivery = service.deliver(player, key);
+            assertTrue(asked.await(5, TimeUnit.SECONDS));
+            service.close();
+            assertEquals("[\"WAIT\",\"WAIT\"]", await(delivery).getAsJsonArray("states").toString());
+            try (var next = new CampaignService(DocumentStore.open(new StoreConfig(backend, path, 1)), Clock.fixed(NOW, ZoneOffset.UTC), (id, op, e) -> CompletableFuture.completedFuture(CampaignService.Outcome.DONE))) {
+                assertEquals(1, (int) await(next.claimableCount(player)));
+                assertEquals("[\"DONE\",\"DONE\"]", await(next.deliver(player, key)).getAsJsonArray("states").toString());
+            }
+        }
+    }
+    @Test public void onlyWhatCanBeTakenIsAnnounced() throws Exception {
+        var path = Files.createTempDirectory("reward-count"); UUID player = UUID.randomUUID();
+        try (var service = new CampaignService(DocumentStore.open(new StoreConfig(path, 1)), Clock.fixed(NOW, ZoneOffset.UTC), (id, op, e) -> CompletableFuture.completedFuture(CampaignService.Outcome.REVIEW))) {
+            String key = await(service.grant(player, pack("item"), "one"));
+            assertEquals(1, (int) await(service.claimableCount(player)));
+            await(service.deliver(player, key));
+            assertEquals(0, (int) await(service.claimableCount(player)));
+            assertEquals(1, (int) await(service.pendingCount(player)));
+        }
+    }
     @Test public void limitsAndRequirementsAreDurableAndEndTimeIsExclusive() throws Exception {
         var path = Files.createTempDirectory("activity-limit"); UUID player = UUID.randomUUID(); Catalog catalog = catalog("once", 1);
         try (var service = new CampaignService(DocumentStore.open(new StoreConfig(path, 1)), Clock.fixed(NOW, ZoneOffset.UTC), (id, op, e) -> CompletableFuture.completedFuture(CampaignService.Outcome.DONE))) {
