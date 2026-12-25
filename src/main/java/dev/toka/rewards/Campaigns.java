@@ -41,6 +41,14 @@ final class Campaigns implements AutoCloseable {
     private <T> void finish(Player player, boolean admin, CompletableFuture<T> future, Consumer<T> done) {
         future.whenComplete((value, error) -> later(() -> { if (!allowed(player, admin)) return; if (error != null) fail(player, error); else done.accept(value); }));
     }
+    /** The same for work somebody waits for: the result is false when it failed or the player left. */
+    private <T> void finish(Player player, CompletableFuture<T> future, CompletableFuture<Boolean> result, Consumer<T> done) {
+        future.whenComplete((value, error) -> later(() -> {
+            if (!allowed(player, false)) result.complete(false);
+            else if (error != null) { fail(player, error); result.complete(false); }
+            else done.accept(value);
+        }));
+    }
     private Button b(String key, Runnable action) {
         String icon = switch(key) {
             case "back", "previous" -> "textures/ui/arrow_left";
@@ -179,31 +187,39 @@ final class Campaigns implements AutoCloseable {
         for(var reward:pack.rewards())entries.add(new Button(entryLabel(reward),entryIcon(reward),()->menu(player,admin,t("entries"),entryLabel(reward),List.of(b("back",()->previewPack(player,pack,admin,back))))));
         page(player,admin,pack.name(language()),t("packCount",pack.rewards().size()),entries,0,back);
     }
-    /** Asks for confirmation and gives the reward; says why when it cannot be claimed. */
-    void claim(Player player, String id) {
-        if (!allowed(player, false)) return;
-        if (!open(player, id)) { player.sendMessage(t("unavailable")); return; }
+    /**
+     * Asks for confirmation and gives the reward; says why when it cannot be claimed.
+     *
+     * @return true once the claim is recorded, also when a part of it waits in the inbox; false when it was refused or failed;
+     *         null when the player did not confirm
+     */
+    CompletableFuture<Boolean> claim(Player player, String id) {
+        var claimed = new CompletableFuture<Boolean>();
+        if (!allowed(player, false)) { claimed.complete(false); return claimed; }
+        if (!open(player, id)) { player.sendMessage(t("unavailable")); claimed.complete(false); return claimed; }
         var activity = catalog.catalog().activities().get(id);
         var progress = plugin.rewardsService().profile(player.getUniqueId()).thenCombine(service.used(player.getUniqueId(), activity, plugin.rewardsService().settings().zone()), Map::entry);
-        finish(player, false, progress, result -> {
-            if (!Objects.equals(activity, catalog.catalog().activities().get(id))) { player.sendMessage(t("changed")); return; }
+        finish(player, progress, claimed, result -> {
+            if (!Objects.equals(activity, catalog.catalog().activities().get(id))) { player.sendMessage(t("changed")); claimed.complete(false); return; }
             var profile = result.getKey();
-            if (result.getValue() >= activity.limit() || currentStreak(profile) < activity.streak() || profile.get("total").getAsLong() < activity.checkins()) { player.sendMessage(t("requirements")); return; }
+            if (result.getValue() >= activity.limit() || currentStreak(profile) < activity.streak() || profile.get("total").getAsLong() < activity.checkins()) { player.sendMessage(t("requirements")); claimed.complete(false); return; }
             var reviewedPack = catalog.catalog().packs().get(activity.pack());
             confirm(player, false, summary(reviewedPack), () -> {
                 var current = catalog.catalog().activities().get(id);
-                if (!Objects.equals(activity, current) || !Objects.equals(reviewedPack, catalog.catalog().packs().get(activity.pack())) || !may(player, activity)) { player.sendMessage(t("changed")); return; }
-                finish(player, false, service.claim(player.getUniqueId(), id, catalog::catalog, plugin.rewardsService().settings().zone(), currentStreak(profile), profile.get("total").getAsLong()),
-                        key -> deliver(player, key));
-            }, () -> activity(player, id, false));
+                if (!Objects.equals(activity, current) || !Objects.equals(reviewedPack, catalog.catalog().packs().get(activity.pack())) || !may(player, activity)) { player.sendMessage(t("changed")); claimed.complete(false); return; }
+                finish(player, service.claim(player.getUniqueId(), id, catalog::catalog, plugin.rewardsService().settings().zone(), currentStreak(profile), profile.get("total").getAsLong()), claimed,
+                        key -> deliver(player, key, claimed));
+            }, () -> { claimed.complete(null); activity(player, id, false); });
         });
+        return claimed;
     }
-    private void deliver(Player player, String key) {
-        if (!allowed(player, false)) return;
-        finish(player, false, service.deliver(player.getUniqueId(), key), row -> {
+    private void deliver(Player player, String key) { deliver(player, key, new CompletableFuture<>()); }
+    private void deliver(Player player, String key, CompletableFuture<Boolean> delivered) {
+        if (!allowed(player, false)) { delivered.complete(false); return; }
+        finish(player, service.deliver(player.getUniqueId(), key), delivered, row -> {
             boolean pending = false, review = false;
             for (var state : row.getAsJsonArray("states")) { pending |= state.getAsString().equals("WAIT"); review |= state.getAsString().equals("REVIEW"); }
-            player.sendMessage(t(review ? "reviewNeeded" : pending ? "pending" : "done")); inbox(player, player.getUniqueId(), false, false);
+            player.sendMessage(t(review ? "reviewNeeded" : pending ? "pending" : "done")); delivered.complete(true); inbox(player, player.getUniqueId(), false, false);
         });
     }
     private void inbox(Player player, UUID target, boolean admin, boolean history) {

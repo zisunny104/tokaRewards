@@ -7,6 +7,9 @@ import cn.nukkit.event.plugin.PluginEnableEvent;
 import cn.nukkit.plugin.Plugin;
 
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -41,17 +44,15 @@ final class NpcLink implements Listener {
     void register(Class<?> api) throws ReflectiveOperationException {
         String[] activity = {ACTIVITY};
         BiPredicate<Player, Map<String, String>> open = (player, args) -> campaigns.get() != null && campaigns.get().open(player, args.get(ACTIVITY));
-        offer(api, "claim", activity, open, (player, args) -> {
-            campaigns.get().claim(player, args.get(ACTIVITY));
-            return true;
-        });
+        offer(api, "claim", activity, open, (player, args) -> campaigns.get().claim(player, args.get(ACTIVITY)));
+        // The other two only open a window: that is all there is to wait for.
         offer(api, "activity", activity, open, (player, args) -> {
             campaigns.get().activity(player, args.get(ACTIVITY), false);
-            return true;
+            return CompletableFuture.completedFuture(true);
         });
         offer(api, "menu", new String[0], (player, args) -> campaigns.get() != null && player.hasPermission("tokaRewards.use"), (player, args) -> {
             campaigns.get().home(player);
-            return true;
+            return CompletableFuture.completedFuture(true);
         });
         Function<Map<String, String>, String> known = args -> campaigns.get() == null || campaigns.get().exists(args.get(ACTIVITY)) ? null
                 : plugin.campaignText("campaign.npc.unknown", args.get(ACTIVITY));
@@ -60,8 +61,8 @@ final class NpcLink implements Listener {
     }
 
     private void offer(Class<?> api, String id, String[] required, BiPredicate<Player, Map<String, String>> available,
-                       BiPredicate<Player, Map<String, String>> run) throws ReflectiveOperationException {
-        api.getMethod("registerAction", Plugin.class, String.class, String.class, String.class, String[].class, String[].class, BiPredicate.class, BiPredicate.class)
+                       BiFunction<Player, Map<String, String>, CompletionStage<Boolean>> run) throws ReflectiveOperationException {
+        api.getMethod("registerAction", Plugin.class, String.class, String.class, String.class, String[].class, String[].class, BiPredicate.class, BiFunction.class)
                 .invoke(null, plugin, "rewards." + id, plugin.campaignText("campaign.npc." + id + ".name"), plugin.campaignText("campaign.npc." + id + ".text"),
                         required, new String[0], available, run);
     }

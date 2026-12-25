@@ -10,6 +10,9 @@ import org.junit.Test;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 
@@ -19,7 +22,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 public class NpcLinkTest {
-    private record Offer(List<String> required, BiPredicate<Player, Map<String, String>> available, BiPredicate<Player, Map<String, String>> run) {}
+    private record Offer(List<String> required, BiPredicate<Player, Map<String, String>> available, BiFunction<Player, Map<String, String>, CompletionStage<Boolean>> run) {}
 
     /** The signatures of dev.toka.npc.Main. */
     public static final class Api {
@@ -27,7 +30,7 @@ public class NpcLinkTest {
         static final Map<String, Function<Map<String, String>, String>> checks = new LinkedHashMap<>();
 
         public static void registerAction(Plugin owner, String id, String name, String description, String[] required, String[] optional,
-                                          BiPredicate<Player, Map<String, String>> available, BiPredicate<Player, Map<String, String>> run) {
+                                          BiPredicate<Player, Map<String, String>> available, BiFunction<Player, Map<String, String>, CompletionStage<Boolean>> run) {
             offers.put(id, new Offer(List.of(required), available, run));
         }
 
@@ -53,9 +56,10 @@ public class NpcLinkTest {
         assertFalse(claim.available().test(player, BREAD));
         when(campaigns.open(player, "bread")).thenReturn(true);
         assertTrue(claim.available().test(player, BREAD));
-        assertTrue(claim.run().test(player, BREAD));
-        verify(campaigns).claim(player, "bread");
-        Api.offers.get("rewards.activity").run().test(player, BREAD);
+        var claimed = new CompletableFuture<Boolean>();
+        when(campaigns.claim(player, "bread")).thenReturn(claimed);
+        assertSame(claimed, claim.run().apply(player, BREAD));
+        assertTrue(Api.offers.get("rewards.activity").run().apply(player, BREAD).toCompletableFuture().join());
         verify(campaigns).activity(player, "bread", false);
         assertFalse(Api.offers.get("rewards.menu").available().test(player, Map.of()));
         when(player.hasPermission("tokaRewards.use")).thenReturn(true);
