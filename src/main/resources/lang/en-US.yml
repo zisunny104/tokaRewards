@@ -285,10 +285,12 @@ campaign:
   end: End time with zone (empty = no end)
   noEnd: no end
   npc:
-    claim: {name: Claim a reward, text: Claims the reward of an activity after confirmation}
+    claim: {name: Claim a reward, text: Gives it at once and first what was left over last time}
     activity: {name: Show an activity, text: Opens an activity with its progress}
     menu: {name: Rewards menu, text: Opens the rewards menu}
     unknown: 'There is no activity ${0}'
+    streak: check in ${0} days in a row first
+    checkins: check in ${0} times first
   periodLabel: Claim period
   limit: Claims per player per period (1–1000)
   permission: Additional permission (optional)

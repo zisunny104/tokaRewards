@@ -6,6 +6,12 @@ import java.util.concurrent.CompletableFuture;
 /** Kept free of an Economy class reference so that its absence does not prevent loading. */
 final class Payments {
     private Payments() {}
+    /** The amount the way the economy writes it. */
+    static String format(String currency, long amount) {
+        try {
+            return (String) Class.forName("dev.toka.economy.Economy").getMethod("format",long.class,String.class,boolean.class).invoke(null,amount,currency,true);
+        } catch (ReflectiveOperationException | LinkageError error) { return amount + " " + currency; }
+    }
     static CompletableFuture<Boolean> deposit(UUID id, String currency, long amount, String operation) {
         try {
             Class<?> economy = Class.forName("dev.toka.economy.Economy");

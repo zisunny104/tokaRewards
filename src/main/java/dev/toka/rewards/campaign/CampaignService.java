@@ -13,6 +13,10 @@ import java.nio.charset.StandardCharsets;
 public final class CampaignService implements AutoCloseable {
     public enum Outcome { DONE, WAIT, REVIEW, FULL, OFFLINE, NO_PERMISSION, ECONOMY, PROFILES, SAVE_DISABLED }
     public interface Delivery { CompletableFuture<Outcome> deliver(UUID player, String operation, Catalog.Entry entry); }
+    /** Why there is nothing new to take: not open, already taken, check-ins missing, or the last one waits for an administrator. */
+    public enum Refusal { CLOSED, USED, UNMET, REVIEW }
+    /** @param row the new reward with its key, or null; then refusal says why */
+    public record Taken(JsonObject row, Refusal refusal) {}
     public record InboxPage(List<JsonObject> rows,int page,int pages,int total) {}
     private static final Gson GSON = new Gson();
     private final DocumentStore store;
@@ -101,16 +105,42 @@ public final class CampaignService implements AutoCloseable {
             var catalog = current.get(); var activity = catalog.activities().get(activityId);
             if (activity == null || !Objects.equals(activity, expected.activities().get(activityId))
                     || !Objects.equals(catalog.packs().get(activity.pack()), expected.packs().get(activity.pack()))) throw new IllegalStateException("Activity changed");
+            var taken = takeNow(player, catalog, activity, zone, streak, checkins);
+            if (taken.row() == null) throw new IllegalStateException("Not claimable: " + taken.refusal());
+            return taken.row().get("key").getAsString();
+        });
+    }
+    /** Takes the reward of an activity as it is set up now; two calls at once cannot both take the last one. */
+    public CompletableFuture<Taken> take(UUID player, String activityId, Supplier<Catalog> current, ZoneId zone, long streak, long checkins) {
+        return work(() -> { var catalog = current.get(); return takeNow(player, catalog, catalog.activities().get(activityId), zone, streak, checkins); });
+    }
+    private Taken takeNow(UUID player, Catalog catalog, Catalog.Activity activity, ZoneId zone, long streak, long checkins) throws Exception {
             Instant now = clock.instant();
-            if (activity == null || !activity.active(now) || streak < activity.streak() || checkins < activity.checkins()) throw new IllegalArgumentException("Activity unavailable or requirements unmet");
+            if (activity == null || !activity.active(now)) return new Taken(null, Refusal.CLOSED);
             String counterKey = "limit-" + player + "-" + activity.id() + "-" + activity.bucket(now, zone);
             var counter = store.load(counterKey).orElseGet(JsonObject::new);
             int count = counter.has("count") ? counter.get("count").getAsInt() : 0;
-            if (count >= activity.limit()) throw new IllegalStateException("Activity limit reached");
+            if (count >= activity.limit()) {
+                for (var row : pending(player, activity.id(), "REVIEW"))
+                    if (activity.bucket(Instant.parse(row.get("created").getAsString()), zone).equals(activity.bucket(now, zone))) return new Taken(null, Refusal.REVIEW);
+                return new Taken(null, Refusal.USED);
+            }
+            if (streak < activity.streak() || checkins < activity.checkins()) return new Taken(null, Refusal.UNMET);
             counter.addProperty("count", count + 1);
             String key = "claim-" + UUID.randomUUID(); var row = make(player, catalog.packs().get(activity.pack()), activity.id());
-            saveNew(player, key, row, Map.of(counterKey, counter)); return key;
-        });
+            saveNew(player, key, row, Map.of(counterKey, counter));
+            var copy = row.deepCopy(); copy.addProperty("key", key); return new Taken(copy, null);
+    }
+    /** What a player took from an activity but did not get yet, the oldest first, with their keys. */
+    public CompletableFuture<List<JsonObject>> waiting(UUID player, String activityId) { return work(() -> pending(player, activityId, "WAIT")); }
+    private List<JsonObject> pending(UUID player, String activityId, String state) throws Exception {
+        var out = new ArrayList<JsonObject>();
+        for (var id : index(player).getAsJsonArray("pending")) {
+            var row = load(player, id.getAsString());
+            if (!row.get("source").getAsString().equals(activityId) || !row.getAsJsonArray("states").contains(new JsonPrimitive(state))) continue;
+            var copy = row.deepCopy(); copy.addProperty("key", id.getAsString()); out.add(copy);
+        }
+        return out;
     }
     public CompletableFuture<JsonObject> deliver(UUID player, String key) {
         var answer = new CompletableFuture<JsonObject>();

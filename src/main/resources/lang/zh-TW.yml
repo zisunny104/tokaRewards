@@ -282,7 +282,7 @@ campaign:
   invalid: '§c設定格式不正確，請檢查欄位。'
   granted: '§a已為 ${0} 建立待領獎勵：${1}'
   auditGrant: '發送獎勵包：管理員=${0} 玩家=${1} 獎勵包=${2} 發放編號=${3}'
-  received: '§a尚有未完成獎勵，可由 /reward inbox 查看。'
+  received: '§a你有還沒領取的獎勵，輸入 /reward inbox 可以領取。'
   id: 活動 ID
   nameZh: 繁體中文名稱
   nameEn: 英文名稱
@@ -291,10 +291,12 @@ campaign:
   end: 結束時間（留空為無限期）
   noEnd: 無限期
   npc:
-    claim: {name: 領取活動獎勵, text: 確認後領取指定活動的獎勵}
+    claim: {name: 領取活動獎勵, text: 直接發給玩家，上次沒拿完的先補發}
     activity: {name: 查看活動, text: 開啟指定活動的內容與進度}
     menu: {name: 獎勵選單, text: 開啟獎勵首頁}
     unknown: '沒有活動 ${0}'
+    streak: 先連續簽到 ${0} 天
+    checkins: 先累計簽到 ${0} 次
   periodLabel: 領取週期
   limit: 每人每期次數 1–1000
   permission: 額外權限

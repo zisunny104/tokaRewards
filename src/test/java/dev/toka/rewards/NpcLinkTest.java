@@ -22,7 +22,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 public class NpcLinkTest {
-    private record Offer(List<String> required, BiPredicate<Player, Map<String, String>> available, BiFunction<Player, Map<String, String>, CompletionStage<Boolean>> run) {}
+    private record Offer(List<String> required, BiPredicate<Player, Map<String, String>> available, BiFunction<Player, Map<String, String>, CompletionStage<Map<String, String>>> run) {}
 
     /** The signatures of dev.toka.npc.Main. */
     public static final class Api {
@@ -30,7 +30,7 @@ public class NpcLinkTest {
         static final Map<String, Function<Map<String, String>, String>> checks = new LinkedHashMap<>();
 
         public static void registerAction(Plugin owner, String id, String name, String description, String[] required, String[] optional,
-                                          BiPredicate<Player, Map<String, String>> available, BiFunction<Player, Map<String, String>, CompletionStage<Boolean>> run) {
+                                          BiPredicate<Player, Map<String, String>> available, BiFunction<Player, Map<String, String>, CompletionStage<Map<String, String>>> run) {
             offers.put(id, new Offer(List.of(required), available, run));
         }
 
@@ -56,10 +56,10 @@ public class NpcLinkTest {
         assertFalse(claim.available().test(player, BREAD));
         when(campaigns.open(player, "bread")).thenReturn(true);
         assertTrue(claim.available().test(player, BREAD));
-        var claimed = new CompletableFuture<Boolean>();
-        when(campaigns.claim(player, "bread")).thenReturn(claimed);
+        var claimed = new CompletableFuture<Map<String, String>>();
+        when(campaigns.handOut(player, "bread")).thenReturn(claimed);
         assertSame(claimed, claim.run().apply(player, BREAD));
-        assertTrue(Api.offers.get("rewards.activity").run().apply(player, BREAD).toCompletableFuture().join());
+        assertEquals(Map.of("result", "done"), Api.offers.get("rewards.activity").run().apply(player, BREAD).toCompletableFuture().join());
         verify(campaigns).activity(player, "bread", false);
         assertFalse(Api.offers.get("rewards.menu").available().test(player, Map.of()));
         when(player.hasPermission("tokaRewards.use")).thenReturn(true);
@@ -72,6 +72,8 @@ public class NpcLinkTest {
     @Test public void withoutActivitiesTheButtonsStayAway() throws Exception {
         new NpcLink(plugin, () -> null).register(Api.class);
         for (var offer : Api.offers.values()) assertFalse(offer.available().test(player, BREAD));
+        // A role that is clicked asks anyway.
+        assertEquals(Map.of("result", "failed"), Api.offers.get("rewards.claim").run().apply(player, BREAD).toCompletableFuture().join());
     }
 
     @Test public void withoutTokaNpcNothingIsSaid() {
