@@ -217,12 +217,12 @@ campaign:
   confirm: 確認操作
   accept: 確認
   cancel: 取消
-  denied: '§c你沒有使用此功能的權限。'
-  unavailable: '§e活動未開放、已結束或此功能未就緒。'
-  changed: '§e設定已變更，請重新開啟視窗。'
+  denied: '§7[獎勵] §c你沒有使用此功能的權限。'
+  unavailable: '§7[獎勵] §e活動未開放、已結束或此功能未就緒。'
+  changed: '§7[獎勵] §e設定已變更，請重新開啟視窗。'
   requirements: 尚未達到簽到條件，或本期領取次數已用完。
   helpPlayer: '§e/reward activities、inbox §7- 查看活動與待領獎勵。'
-  failed: '§c操作未完成，請檢查領取條件、次數或後台記錄。'
+  failed: '§7[獎勵] §c操作未完成，請檢查領取條件、次數或後台記錄。'
   logFailed: '活動與獎勵包操作失敗：${0}'
   empty: 目前沒有可用項目。
   manageActivities: 管理活動
@@ -273,16 +273,16 @@ campaign:
   newPackName: 新獎勵包名稱
   itemRange: 數量 1–4096，或隨機範圍如 3-6
   itemCount: 數量 1–4096
-  holdItem: '§e主手需持有物品。'
-  captured: '§a已加入獎勵包 ${0}。'
+  holdItem: '§7[獎勵] §e主手需持有物品。'
+  captured: '§7[獎勵] §a已加入獎勵包 ${0}。'
   auditCapture: '建立物品獎勵：管理員=${0} 獎勵包=${1} 物品=${2} 數量=${3}'
   player: 玩家名稱或 UUID
   pack: 獎勵包 ID
   operation: 發放編號
-  invalid: '§c設定格式不正確，請檢查欄位。'
-  granted: '§a已為 ${0} 建立待領獎勵：${1}'
+  invalid: '§7[獎勵] §c設定格式不正確，請檢查欄位。'
+  granted: '§7[獎勵] §a已為 ${0} 建立待領獎勵：${1}'
   auditGrant: '發送獎勵包：管理員=${0} 玩家=${1} 獎勵包=${2} 發放編號=${3}'
-  received: '§a你有還沒領取的獎勵，輸入 /reward inbox 可以領取。'
+  received: '§7[獎勵] §a你有還沒領取的獎勵，輸入 /reward inbox 可以領取。'
   id: 活動 ID
   nameZh: 繁體中文名稱
   nameEn: 英文名稱
@@ -303,7 +303,7 @@ campaign:
   streak: 所需連續簽到天數
   checkins: 所需累計簽到次數
   saveConfirm: 儲存活動設定？既有領取次數與待領內容會保留。
-  saved: '§a活動設定已儲存。'
+  saved: '§7[獎勵] §a活動設定已儲存。'
   auditActivity: '儲存活動：管理員=${0} 活動=${1}'
   syntax: '§e用法請見 /reward help，或使用 /reward 開啟視窗。'
   type:

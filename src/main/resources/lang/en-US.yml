@@ -211,12 +211,12 @@ campaign:
   confirm: Confirm
   accept: Confirm
   cancel: Cancel
-  denied: '§cYou do not have permission to use this feature.'
-  unavailable: '§eActivity is not open, has ended, or this feature is unavailable.'
-  changed: '§eSettings changed. Open the window again.'
+  denied: '§7[Reward] §cYou do not have permission to use this feature.'
+  unavailable: '§7[Reward] §eActivity is not open, has ended, or this feature is unavailable.'
+  changed: '§7[Reward] §eSettings changed. Open the window again.'
   requirements: Check-in requirements are not met, or the claim limit for this period has been reached.
   helpPlayer: '§e/reward activities, inbox §7- View activities and pending rewards.'
-  failed: '§cCould not complete the operation. Check requirements, claim limits or server logs.'
+  failed: '§7[Reward] §cCould not complete the operation. Check requirements, claim limits or server logs.'
   logFailed: 'Activity or reward pack operation failed: ${0}'
   empty: No entries available.
   manageActivities: Manage activities
@@ -267,16 +267,16 @@ campaign:
   newPackName: New pack name (existing packs retain their name)
   itemRange: Count 1–4096, or a random range such as 3-6
   itemCount: Reward quantity (1–4096)
-  holdItem: '§eHold the reward item in your main hand first.'
-  captured: '§aItem added to pack ${0}; a new pack is created if this ID does not exist.'
+  holdItem: '§7[Reward] §eHold the reward item in your main hand first.'
+  captured: '§7[Reward] §aItem added to pack ${0}; a new pack is created if this ID does not exist.'
   auditCapture: 'Item reward captured: admin=${0} pack=${1} item=${2} quantity=${3}'
   player: Player name or UUID
   pack: Reward pack ID
   operation: Operation ID (reuse the same ID when retrying)
-  invalid: '§cInvalid settings. Check the fields.'
-  granted: '§aCreated a pending reward for ${0}: ${1}'
+  invalid: '§7[Reward] §cInvalid settings. Check the fields.'
+  granted: '§7[Reward] §aCreated a pending reward for ${0}: ${1}'
   auditGrant: 'Reward pack grant: admin=${0} player=${1} pack=${2} operation=${3}'
-  received: '§aYou have a new reward. Use /reward inbox to claim it.'
+  received: '§7[Reward] §aYou have a new reward. Use /reward inbox to claim it.'
   id: Activity ID (lowercase letters, digits, - and _; immutable)
   nameZh: Traditional Chinese name
   nameEn: English name
@@ -297,7 +297,7 @@ campaign:
   streak: Required check-in streak
   checkins: Required total check-ins
   saveConfirm: Save activity settings? Existing claim counts and pending rewards are retained.
-  saved: '§aActivity settings saved.'
+  saved: '§7[Reward] §aActivity settings saved.'
   auditActivity: 'Activity saved: admin=${0} activity=${1}'
   syntax: '§eUse /reward help for syntax, or /reward to open the menu.'
   type:
