@@ -171,7 +171,7 @@ public final class Main extends PluginBase implements Listener {
     private String text(String key, Object... args) { return messages.text(key, args); }
     public dev.toka.i18n.Messages messages() { return messages; }
     /**
-     * /reward sponsor <player> <amount> [text]: the reward for a donation, given once now. The donation is also written in the
+     * /reward sponsor &lt;player&gt; &lt;amount&gt; [text]: the reward for a donation, given once now. The donation is also written in the
      * player's note in tokaProfiles ({@code donation amount= id= reward=}), which is the record of who gave what.
      */
     private void sponsor(CommandSender sender, String[] args) {
