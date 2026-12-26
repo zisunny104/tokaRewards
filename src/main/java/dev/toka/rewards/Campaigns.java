@@ -492,9 +492,6 @@ final class Campaigns implements AutoCloseable {
             if (count>0) player.sendMessage(t("received"));
         });
     }
-    void help(CommandSender sender) {
-        if (sender.hasPermission("tokaRewards.use")) sender.sendMessage(t("helpPlayer"));
-    }
     void reload() { catalog.reload(); }
     @Override public void close() throws Exception { service.close(); }
 }

@@ -50,6 +50,6 @@ maintenance:
   retry-seconds: 60 # 背景分批重試待領獎勵；使用同一領獎 ID。
 plan:
   mode: auto # auto：偵測到 Plan 就啟用；enable：未就緒時提示；disable：一定不發布。
-  fields: all # all | none | [streak, total, last-day, automatic, pending]
+  fields: all # all | none | [streak, total, last-day, automatic, pending, daily, ranking]
   max-snapshots: 1000
   refresh-seconds: 60

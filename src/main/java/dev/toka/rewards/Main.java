@@ -288,7 +288,7 @@ public final class Main extends PluginBase implements Listener {
             return true;
         }
         if(campaigns!=null && campaigns.command(sender,args))return true;
-        String action = args.length == 0 ? "status" : args[0].toLowerCase(Locale.ROOT);
+        String action = args[0].toLowerCase(Locale.ROOT);
         boolean admin = sender.hasPermission("tokaRewards.admin"), use = sender.hasPermission("tokaRewards.use");
         if (action.equals("help") && args.length <= 2) {
             List<String> lines = new ArrayList<>();

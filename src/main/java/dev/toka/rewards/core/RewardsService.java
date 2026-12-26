@@ -24,7 +24,6 @@ public final class RewardsService implements AutoCloseable {
     private final LinkedHashSet<String> pending = new LinkedHashSet<>();
     private final Consumer<Throwable> errors;
     private volatile RewardSettings settings;
-    private volatile boolean accepting = true;
 
     public RewardsService(DocumentStore store, RewardSettings settings, Clock clock, Payment payments, Consumer<Throwable> errors) throws IOException {
         this.store = store; this.settings = settings; this.clock = clock; this.payments = payments; this.errors = errors;
@@ -201,7 +200,6 @@ public final class RewardsService implements AutoCloseable {
             store.save(profileKey(player), profile); cache(player, profile); return null; });
     }
 
-    /** General profile upsert API, empty-or-equal only; callers transform their own source formats. */
     /**
      * Adds sign-ins recorded elsewhere to existing totals, once per id. The file is {"id": "...", "totals": {"uuid": count}}.
      * Players without a profile are skipped. Completes with the number of profiles changed, 0 when the id was applied before.
@@ -229,6 +227,7 @@ public final class RewardsService implements AutoCloseable {
         });
     }
 
+    /** General profile upsert API, empty-or-equal only; callers transform their own source formats. */
     public CompletableFuture<Integer> importProfiles(String json) {
         return work(() -> {
             if (settings.dailyEnabled()) throw new IllegalStateException("Disable daily rewards before importing profiles");
@@ -289,7 +288,7 @@ public final class RewardsService implements AutoCloseable {
     private static <T> void complete(CompletableFuture<T> answer, T value, Throwable error) { if (error == null) answer.complete(value); else answer.completeExceptionally(error); }
     private interface CheckedTask { void run() throws Exception; }
     @Override public void close() throws IOException {
-        accepting = false; worker.shutdown();
+        worker.shutdown();
         try { if (worker.awaitTermination(10, TimeUnit.SECONDS)) store.close(); }
         catch (InterruptedException error) { Thread.currentThread().interrupt(); }
     }

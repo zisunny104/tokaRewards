@@ -39,7 +39,9 @@ API key 只寫在伺服器的設定檔，勿提交到版本庫。三種儲存的
 
 | 指令 | 權限 |
 | --- | --- |
-| `/reward` | 開啟獎勵首頁；僅有管理權限時開啟管理視窗 |
+| `/reward` | 顯示簡介與入口 |
+| `/reward menu` | 開啟獎勵首頁，使用 `tokaRewards.use` |
+| `/reward history`、`checkins` | 查看獎勵包與簽到紀錄，使用 `tokaRewards.use` |
 | `/reward activities`、`activity <ID>` | 查看活動，使用 `tokaRewards.use` |
 | `/reward inbox`、`claimpack <領取ID>` | 查看與領取自己的獎勵，使用 `tokaRewards.use` |
 | `/reward packitem <獎勵包ID> [數量]` | 匯入主手物品，保留名稱、附魔與 NBT，使用 `tokaRewards.admin` |
@@ -83,7 +85,7 @@ Plan 的 `pending` 統計目前僅含原有貨幣獎勵；獎勵包狀態請從�
 
 ## API 與安全重試
 
-資料夾內的 `import-totals.json`（`{"id":"…","totals":{"<UUID>":次數}}`）會在啟動時把其他來源的簽到次數加到累計，同一 id 只套用一次，完成後改名為 `import-totals.done.json`。Main 提供 importProfilesJson、profileJson、grant、grantPack、planStatusJson、configurePlan。`grantPack(UUID, packId, operation)` 回傳 CompletableFuture<String>，結果為待領編號；供可信插件建立獎勵包，不直接操作玩家背包。匯入只允許 daily 停用時執行，已有資料必須完全一致，衝突不覆寫。匯入格式與 public 方法請見 Main.java、RewardsService.java；回傳 CompletableFuture 的操作為背景工作，操作遊戲世界請切回主執行緒。
+資料夾內的 `import-totals.json`（`{"id":"…","totals":{"<UUID>":次數}}`）會在啟動時把其他來源的簽到次數加到累計，同一 id 只套用一次，完成後改名為 `import-totals.done.json`。Main 提供 service、grant、grantPack、planStatusJson、configurePlan；簽到資料以 `service().importProfiles(json)` 匯入。`grantPack(UUID, packId, operation)` 回傳 CompletableFuture<String>，結果為待領編號；供可信插件建立獎勵包，不直接操作玩家背包。匯入只允許 daily 停用時執行，已有資料必須完全一致，衝突不覆寫。匯入格式與 public 方法請見 Main.java、RewardsService.java；回傳 CompletableFuture 的操作為背景工作，操作遊戲世界請切回主執行緒。
 
 同一獎勵必須沿用相同 namespace、operation ID、貨幣及金額；不要在重試時產生新 ID。發獎前先持久化待領紀錄，tokaEconomy 確認入帳後才標為完成。中途重啟會重試原 ID，避免重複入帳。經濟收據隨帳戶保留，不可降版至不支援收據的版本。
 
@@ -123,5 +125,4 @@ Copyright © zisunny104 與貢獻者。
 
 `/reward history` 查看獎勵包發放與各項領取狀態，包含尚未領完的獎勵；每日簽到貨幣紀錄由 `/reward checkins` 依月份顯示。每頁最多八筆，日期使用設定的時區。舊簽到發獎紀錄可直接查詢；僅匯入累計次數的資料不會產生逐日紀錄。
 
-`/reward menu` 原本是管理入口，現在開啟一般玩家首頁。管理操作使用 `/reward admin`，一般玩家無法使用。
 `/reward help [頁碼]` 每頁最多六項，依玩家與管理權限顯示可用指令。
